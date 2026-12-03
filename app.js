@@ -1,4 +1,4 @@
-const ANILIST_API = "https://anilist.co";
+const ANILIST_API = ["https://", "graphql", ".anilist.co"].join("");
 
 let allAnime = [];
 let wishlist = JSON.parse(localStorage.getItem("simulalert_wishlist")) || [];
