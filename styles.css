@@ -37,7 +37,7 @@ body.light-mode {
 
 body {
   background-color: var(--bg);
-  background-image: 
+  background-image:
     radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 40%),
     radial-gradient(circle at 85% 25%, rgba(244, 63, 94, 0.1), transparent 40%);
   background-attachment: fixed;
@@ -716,12 +716,19 @@ body {
   justify-content: space-between;
   align-items: flex-end;
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .news-header p {
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+.news-source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.15rem;
 }
 
 .news-list {
@@ -735,10 +742,10 @@ body {
   border: 1px solid var(--border);
   border-left: 4px solid var(--primary);
   border-radius: 12px;
-  padding: 1.25rem;
+  padding: 1rem 1.2rem;
   display: flex;
   gap: 1rem;
-  align-items: flex-start;
+  align-items: center;
   text-decoration: none;
   color: inherit;
   transition: transform 0.2s, border-color 0.2s;
@@ -750,34 +757,46 @@ body {
 }
 
 .news-thumb {
-  width: 110px;
-  height: 78px;
+  width: 96px;
+  height: 68px;
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
   background: var(--surface-hover);
+  border: 1px solid var(--border);
 }
 
 @media (max-width: 540px) {
   .news-card {
     flex-direction: column;
+    align-items: flex-start;
   }
   .news-thumb {
     width: 100%;
-    height: 150px;
+    height: 140px;
   }
 }
 
 .news-card-body {
   flex: 1;
+  min-width: 0;
 }
 
 .news-meta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-bottom: 0.35rem;
+}
+
+.news-source-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.16);
+  color: var(--primary);
 }
 
 .news-tag {
@@ -794,14 +813,18 @@ body {
 }
 
 .news-card h3 {
-  font-size: 1.08rem;
-  margin-bottom: 0.35rem;
+  font-size: 1.05rem;
+  margin-bottom: 0.3rem;
   color: var(--text);
 }
 
 .news-card p {
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .status-msg {
