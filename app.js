@@ -9,6 +9,8 @@ let searchDebounce = null;
 let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
 let wishlistSynced = false;
 let newsCache = [];
+let newsSourceFilter = "ALL";
+let newsVisibleCount = 12;
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", selectedGenre = "ALL", searchQuery = "", sortBy = "POPULARITY";
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
@@ -22,6 +24,7 @@ const I18N = {
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
     loading_msg: "Fetching seasonal simulcasts & posters...", news_title: "Quick Simulcast Updates",
     news_desc: "Live anime announcements, trailers, and streaming license drops.",
+    news_all_sources: "All Sources", btn_more_news: "Load More Articles",
     news_loading: "Fetching latest anime news...", btn_refresh_news: "↻ Refresh Feed",
     alert_me: "+ Alert Me", in_wishlist: "🔔 In Wishlist", premiere: "Premiere", next_ep: "Next",
     watch_trailer: "▶ Watch Trailer", add_calendar: "📅 Add to Calendar",
@@ -40,6 +43,7 @@ const I18N = {
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
     loading_msg: "Cargando estrenos y pósters...", news_title: "Actualizaciones en Vivo",
     news_desc: "Anuncios recientes, tráilers y nuevas licencias de streaming.",
+    news_all_sources: "Todas las Fuentes", btn_more_news: "Cargar Más Artículos",
     news_loading: "Cargando noticias de anime...", btn_refresh_news: "↻ Actualizar",
     alert_me: "+ Avisarme", in_wishlist: "🔔 En Mi Lista", premiere: "Estreno", next_ep: "Próximo",
     watch_trailer: "▶ Ver Tráiler", add_calendar: "📅 Añadir al Calendario",
@@ -58,6 +62,7 @@ const I18N = {
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
     loading_msg: "アニメ情報を読み込み中...", news_title: "最新アニメニュース",
     news_desc: "最新のアニメ発表・PV・配信決定情報。",
+    news_all_sources: "すべての配信元", btn_more_news: "記事をもっと見る",
     news_loading: "最新ニュースを取得中...", btn_refresh_news: "↻ 更新",
     alert_me: "+ 通知登録", in_wishlist: "🔔 登録済み", premiere: "放送予定", next_ep: "次回",
     watch_trailer: "▶ 予告編を見る", add_calendar: "📅 カレンダーに追加",
@@ -70,10 +75,15 @@ const I18N = {
   }
 };
 
+const NEWS_FEEDS = [
+  { source: "ANN", url: "https://www.animenewsnetwork.com/all/rss.xml?ann-edition=us" },
+  { source: "Crunchyroll", url: "https://feeds.feedburner.com/crunchyroll/rss/anime" }
+];
+
 const fallbackNews = [
-  { tag: "Streaming Drop", title: "Crunchyroll Confirms Global Simulcast Lineup for Upcoming Season", summary: "Over 30 new and returning series will stream same-day with subtitles starting next month.", link: "https://www.animenewsnetwork.com/", pubDate: "" },
-  { tag: "Release Date", title: "New Sci-Fi Action Original Locks In Premiere Window", summary: "The studio released a 60-second teaser confirming Episode 1 drops globally on Netflix and Disney+.", link: "https://www.animenewsnetwork.com/", pubDate: "" },
-  { tag: "Dub Update", title: "Same-Day English Dub Announced for Top Fantasy Adaptation", summary: "Episode 1 sub and dub launch simultaneously on Max and Crunchyroll.", link: "https://www.animenewsnetwork.com/", pubDate: "" }
+  { source: "ANN", tag: "Streaming Drop", title: "Crunchyroll Confirms Global Simulcast Lineup for Upcoming Season", summary: "Over 30 new and returning series will stream same-day with subtitles starting next month.", link: "https://www.animenewsnetwork.com/", thumb: "", pubDate: "", timestamp: 0 },
+  { source: "Crunchyroll", tag: "Release Date", title: "New Sci-Fi Action Original Locks In Premiere Window", summary: "The studio released a 60-second teaser confirming Episode 1 drops globally on Netflix and Disney+.", link: "https://www.crunchyroll.com/news", thumb: "", pubDate: "", timestamp: 0 },
+  { source: "ANN", tag: "Dub Update", title: "Same-Day English Dub Announced for Top Fantasy Adaptation", summary: "Episode 1 sub and dub launch simultaneously on Max and Crunchyroll.", link: "https://www.animenewsnetwork.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
 function t(key) {
@@ -92,6 +102,7 @@ function applyLanguage(lang) {
   });
   updateGenreOptions();
   renderAnime();
+  if (currentTab === "news" && newsCache.length > 0) renderNewsList(newsCache);
 }
 
 function applyTheme(theme) {
@@ -865,6 +876,46 @@ function renderAnime() {
   updateLoadMoreButton();
 }
 
+function extractNewsThumbnail(item) {
+  const direct = item.thumbnail || item.enclosure?.link || "";
+  if (direct && /^https?:\/\//i.test(direct)) return direct;
+
+  const html = item.description || item.content || "";
+  if (html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const img = doc.querySelector("img[src]");
+    if (img && /^https?:\/\//i.test(img.src)) return img.src;
+  }
+  return "";
+}
+
+async function fetchSingleFeed(feed) {
+  const encoded = encodeURIComponent(feed.url);
+  const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encoded}`);
+  if (!res.ok) throw new Error(`${feed.source} ${res.status}`);
+  const json = await res.json();
+
+  return (json.items || []).map((item) => {
+    const category = (item.categories && item.categories[0]) || "Anime News";
+    const cleanSummary = stripHtml(item.description || item.content || "").replace(/\s+/g, " ").slice(0, 200).trim();
+    const parsedTime = item.pubDate ? Date.parse(item.pubDate.replace(" ", "T") + "Z") : 0;
+    const dateLabel = parsedTime
+      ? new Date(parsedTime).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+      : "";
+
+    return {
+      source: feed.source,
+      tag: category,
+      title: item.title || "Untitled Article",
+      summary: cleanSummary ? `${cleanSummary}...` : "Read the full story on the source site.",
+      link: item.link || "https://www.animenewsnetwork.com/",
+      thumb: extractNewsThumbnail(item),
+      pubDate: dateLabel,
+      timestamp: Number.isNaN(parsedTime) ? 0 : parsedTime
+    };
+  });
+}
+
 async function fetchLiveNews(force = false) {
   const list = document.getElementById("news-list");
   const loadingEl = document.getElementById("news-loading");
@@ -873,56 +924,62 @@ async function fetchLiveNews(force = false) {
     return;
   }
 
-  list.innerHTML = "";
-  loadingEl.classList.remove("hidden");
-  loadingEl.textContent = t("news_loading");
+  newsVisibleCount = 12;
+  if (list) list.innerHTML = "";
+  if (loadingEl) {
+    loadingEl.classList.remove("hidden");
+    loadingEl.textContent = t("news_loading");
+  }
 
   try {
-    const rssUrl = encodeURIComponent("https://www.animenewsnetwork.com/all/rss.xml?ann-edition=us");
-    const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
-    if (!res.ok) throw new Error("News feed " + res.status);
-    const json = await res.json();
-    const items = (json.items || []).slice(0, 15).map((item) => {
-      const category = (item.categories && item.categories[0]) || "Anime News";
-      const cleanSummary = stripHtml(item.description || item.content || "").slice(0, 220).trim();
-      const dateLabel = item.pubDate
-        ? new Date(item.pubDate.replace(" ", "T") + "Z").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-        : "";
-      return {
-        tag: category,
-        title: item.title,
-        summary: cleanSummary ? `${cleanSummary}...` : "Read the full announcement on Anime News Network.",
-        link: item.link || "https://www.animenewsnetwork.com/",
-        thumb: item.thumbnail || item.enclosure?.link || "",
-        pubDate: dateLabel
-      };
-    });
+    const results = await Promise.allSettled(NEWS_FEEDS.map(fetchSingleFeed));
+    const combined = results
+      .filter((r) => r.status === "fulfilled")
+      .flatMap((r) => r.value);
 
-    newsCache = items.length > 0 ? items : fallbackNews;
+    const seen = new Set();
+    const unique = combined.filter((article) => {
+      const key = (article.link || article.title).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => b.timestamp - a.timestamp);
+
+    newsCache = unique.length > 0 ? unique : fallbackNews;
   } catch (e) {
     newsCache = fallbackNews;
   } finally {
-    loadingEl.classList.add("hidden");
+    if (loadingEl) loadingEl.classList.add("hidden");
     renderNewsList(newsCache);
   }
 }
 
 function renderNewsList(articles) {
   const list = document.getElementById("news-list");
+  const loadMoreWrap = document.getElementById("news-load-more-wrap");
+  if (!list) return;
   list.innerHTML = "";
-  articles.forEach((n) => {
+
+  const filtered = newsSourceFilter === "ALL"
+    ? articles
+    : articles.filter((n) => n.source === newsSourceFilter);
+
+  const visible = filtered.slice(0, newsVisibleCount);
+
+  visible.forEach((n) => {
     const card = document.createElement("a");
     card.className = "news-card";
     card.href = n.link || "https://www.animenewsnetwork.com/";
     card.target = "_blank";
-    card.rel = "noopener";
+    card.rel = "noopener noreferrer";
 
     if (n.thumb) {
       const img = document.createElement("img");
       img.className = "news-thumb";
       img.src = n.thumb;
-      img.alt = "";
+      img.alt = n.title;
       img.loading = "lazy";
+      img.onerror = () => img.remove();
       card.appendChild(img);
     }
 
@@ -931,6 +988,14 @@ function renderNewsList(articles) {
 
     const metaRow = document.createElement("div");
     metaRow.className = "news-meta-row";
+
+    if (n.source) {
+      const srcPill = document.createElement("span");
+      srcPill.className = "news-source-pill";
+      srcPill.textContent = n.source;
+      metaRow.appendChild(srcPill);
+    }
+
     const tag = document.createElement("span");
     tag.className = "news-tag";
     tag.textContent = n.tag;
@@ -952,6 +1017,10 @@ function renderNewsList(articles) {
     card.appendChild(body);
     list.appendChild(card);
   });
+
+  if (loadMoreWrap) {
+    loadMoreWrap.classList.toggle("hidden", visible.length >= filtered.length);
+  }
 }
 
 function exportWishlist() {
@@ -1040,12 +1109,22 @@ function initApp() {
     });
   });
 
-  document.querySelectorAll(".filter-chip").forEach((chip) => {
+  document.querySelectorAll(".filter-chip:not(.news-source-chip)").forEach((chip) => {
     chip.addEventListener("click", () => {
-      document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+      document.querySelectorAll(".filter-chip:not(.news-source-chip)").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
       selectedPlatform = chip.dataset.platform;
       renderAnime();
+    });
+  });
+
+  document.querySelectorAll(".news-source-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".news-source-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      newsSourceFilter = chip.dataset.source;
+      newsVisibleCount = 12;
+      renderNewsList(newsCache);
     });
   });
 
@@ -1084,6 +1163,11 @@ function initApp() {
 
   document.getElementById("refresh-news-btn")?.addEventListener("click", () => {
     fetchLiveNews(true);
+  });
+
+  document.getElementById("news-load-more-btn")?.addEventListener("click", () => {
+    newsVisibleCount += 12;
+    renderNewsList(newsCache);
   });
 
   document.getElementById("export-wishlist-btn")?.addEventListener("click", exportWishlist);
