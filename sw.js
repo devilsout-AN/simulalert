@@ -1,14 +1,6 @@
-const CACHE_NAME = "simulalert-v1";
-const ASSETS = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.json"];
-
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
   );
 });
