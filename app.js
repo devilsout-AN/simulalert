@@ -173,6 +173,12 @@ const fallbackNews = [
   { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
+function isBlockedAdultEntry(itemOrAnime) {
+  if (!itemOrAnime) return false;
+  const genres = itemOrAnime.genres || [];
+  return genres.some((g) => String(g).toLowerCase() === "hentai");
+}
+
 function t(key, vars = {}) {
   const dict = I18N[currentLang] || I18N.en;
   let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
@@ -407,7 +413,7 @@ async function fetchAniList(status, page = 1) {
   const query = `query ($status: MediaStatus, $page: Int) {
     Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage }
-      media(type: ANIME, status: $status, sort: POPULARITY_DESC) {
+      media(type: ANIME, status: $status, isAdult: false, sort: POPULARITY_DESC) {
         id format status
         title { english romaji }
         description(asHtml: false)
@@ -429,8 +435,12 @@ async function fetchAniList(status, page = 1) {
   });
   if (!res.ok) throw new Error("AniList " + res.status);
   const json = await res.json();
+  const items = json.data.Page.media
+    .map(mapAniListMedia)
+    .filter((a) => !isBlockedAdultEntry(a));
+
   return {
-    items: json.data.Page.media.map(mapAniListMedia),
+    items,
     hasNextPage: Boolean(json.data.Page.pageInfo?.hasNextPage)
   };
 }
@@ -443,7 +453,7 @@ async function refreshSavedItemsDates() {
     const url = "https://graphql.anilist.co";
     const query = `query ($ids: [Int]) {
       Page(page: 1, perPage: 50) {
-        media(type: ANIME, id_in: $ids) {
+        media(type: ANIME, id_in: $ids, isAdult: false) {
           id format status
           title { english romaji }
           description(asHtml: false)
@@ -465,7 +475,9 @@ async function refreshSavedItemsDates() {
     });
     if (!res.ok) return;
     const json = await res.json();
-    const updated = (json.data?.Page?.media || []).map(mapAniListMedia);
+    const updated = (json.data?.Page?.media || [])
+      .map(mapAniListMedia)
+      .filter((a) => !isBlockedAdultEntry(a));
     updated.forEach((fresh) => {
       if (savedItems[fresh.id]) savedItems[fresh.id] = fresh;
     });
@@ -484,7 +496,7 @@ async function searchAniListGlobal(term) {
     const url = "https://graphql.anilist.co";
     const query = `query ($search: String) {
       Page(page: 1, perPage: 20) {
-        media(type: ANIME, search: $search, format_in: [TV, MOVIE], sort: SEARCH_MATCH) {
+        media(type: ANIME, search: $search, format_in: [TV, MOVIE], isAdult: false, sort: SEARCH_MATCH) {
           id format status
           title { english romaji }
           description(asHtml: false)
@@ -505,7 +517,9 @@ async function searchAniListGlobal(term) {
       body: JSON.stringify({ query, variables: { search: term } })
     });
     const json = await res.json();
-    const allMatches = (json.data?.Page?.media || []).map(mapAniListMedia);
+    const allMatches = (json.data?.Page?.media || [])
+      .map(mapAniListMedia)
+      .filter((a) => !isBlockedAdultEntry(a));
 
     const activeOrUpcoming = allMatches.filter((m) => m.status === "NOT_YET_RELEASED" || m.status === "RELEASING");
     const hasUpcomingOrAiringTV = activeOrUpcoming.some((m) => m.format === "TV");
@@ -546,6 +560,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
               id
               format
               status
+              genres
               startDate { year }
               episodes
               title { english romaji }
@@ -569,7 +584,8 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
     const relatedEntries = edges
       .filter((e) =>
         ["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT"].includes(e.relationType) &&
-        ["TV", "MOVIE"].includes(e.node?.format)
+        ["TV", "MOVIE"].includes(e.node?.format) &&
+        !isBlockedAdultEntry(e.node)
       )
       .map((e) => {
         const n = e.node;
@@ -691,42 +707,44 @@ async function fetchJikan(status, page = 1) {
   const map = new Map();
   (json.data || []).forEach((item) => { if (!map.has(item.mal_id)) map.set(item.mal_id, item); });
 
-  const items = Array.from(map.values()).map((item) => {
-    const streaming = (item.streaming || [])
-      .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
-      .filter(Boolean);
+  const items = Array.from(map.values())
+    .map((item) => {
+      const streaming = (item.streaming || [])
+        .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
+        .filter(Boolean);
 
-    const dateStr = item.aired?.string && item.aired.string !== "Not available"
-      ? item.aired.string.split(" to ").at(0)
-      : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
-    const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
-    const studios = item.studios || [];
-    const displayTitle = item.title_english || item.title;
-    const fmt = (item.type || "TV").toUpperCase();
-    const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), [], fmt);
+      const dateStr = item.aired?.string && item.aired.string !== "Not available"
+        ? item.aired.string.split(" to ").at(0)
+        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
+      const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
+      const studios = item.studios || [];
+      const displayTitle = item.title_english || item.title;
+      const fmt = (item.type || "TV").toUpperCase();
+      const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), [], fmt);
 
-    return {
-      id: item.mal_id,
-      title: displayTitle,
-      seasonLabel,
-      format: fmt,
-      status,
-      cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-      releaseDate: dateStr,
-      releaseYear: item.year || null,
-      nextEpisode: null,
-      airingInfo: "",
-      exactAiringMs: null,
-      hasExactDate: Boolean(item.aired?.from),
-      sortTimestamp,
-      description: item.synopsis || t("no_synopsis"),
-      genres: (item.genres || []).map((g) => g.name),
-      episodesCount: item.episodes || null,
-      studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
-      trailerUrl: item.trailer?.url || null,
-      platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
-    };
-  });
+      return {
+        id: item.mal_id,
+        title: displayTitle,
+        seasonLabel,
+        format: fmt,
+        status,
+        cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+        releaseDate: dateStr,
+        releaseYear: item.year || null,
+        nextEpisode: null,
+        airingInfo: "",
+        exactAiringMs: null,
+        hasExactDate: Boolean(item.aired?.from),
+        sortTimestamp,
+        description: item.synopsis || t("no_synopsis"),
+        genres: (item.genres || []).map((g) => g.name),
+        episodesCount: item.episodes || null,
+        studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
+        trailerUrl: item.trailer?.url || null,
+        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
+      };
+    })
+    .filter((a) => !isBlockedAdultEntry(a));
 
   return {
     items,
@@ -747,12 +765,15 @@ function updateLoadMoreButton() {
 function updateGenreOptions() {
   const select = document.getElementById("genre-select");
   if (!select) return;
-  const source = currentTab === "wishlist"
+  const source = (currentTab === "wishlist"
     ? Object.values(savedItems)
-    : (isLiveSearching ? liveSearchResults : animeCache[currentStatus]);
+    : (isLiveSearching ? liveSearchResults : animeCache[currentStatus]))
+    .filter((a) => !isBlockedAdultEntry(a));
 
   const genres = new Set();
-  source.forEach((a) => (a.genres || []).forEach((g) => genres.add(g)));
+  source.forEach((a) => (a.genres || []).forEach((g) => {
+    if (!isBlockedAdultEntry({ genres: [g] })) genres.add(g);
+  }));
 
   const prev = selectedGenre;
   select.innerHTML = "";
@@ -967,6 +988,7 @@ function renderAnime() {
   else if (isLiveSearching) source = liveSearchResults;
 
   let filtered = source.filter((a) => {
+    if (isBlockedAdultEntry(a)) return false;
     const matchesPlatform = selectedPlatform === "ALL" || a.platforms.includes(selectedPlatform);
     const matchesGenre = selectedGenre === "ALL" || (a.genres || []).includes(selectedGenre);
     const matchesLocalSearch = isLiveSearching || a.title.toLowerCase().includes(searchQuery.toLowerCase());
