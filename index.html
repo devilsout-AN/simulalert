@@ -40,7 +40,7 @@
       <div class="hero-content">
         <span class="hero-pill" data-i18n="hero_pill">✨ Seasonal Simulcast Radar</span>
         <h2 data-i18n="hero_title">Never miss a simulcast drop.</h2>
-        <p data-i18n="hero_desc">Track currently airing &amp; upcoming anime, see where they stream, and build your personal release wishlist.</p>
+        <p data-i18n="hero_desc">Track currently airing & upcoming anime, see where they stream, and build your personal release wishlist.</p>
       </div>
     </section>
 
@@ -53,6 +53,9 @@
 
         <div class="search-sort-group">
           <input type="text" id="search-input" data-i18n-placeholder="search_placeholder" placeholder="Search anime titles..." />
+          <select id="genre-select" aria-label="Filter by genre">
+            <option value="ALL" data-i18n="filter_genre_all">All Genres</option>
+          </select>
           <select id="sort-select" aria-label="Sort anime">
             <option value="POPULARITY" data-i18n="sort_pop">Sort: Most Popular</option>
             <option value="DATE_ASC" data-i18n="sort_date">Sort: Earliest Premiere</option>
@@ -65,22 +68,39 @@
         <button class="filter-chip" data-platform="Crunchyroll">Crunchyroll</button>
         <button class="filter-chip" data-platform="Netflix">Netflix</button>
         <button class="filter-chip" data-platform="Disney Plus">Disney+</button>
+        <button class="filter-chip" data-platform="Amazon">Prime Video</button>
         <button class="filter-chip" data-platform="Max">Max (HBO)</button>
         <button class="filter-chip" data-platform="Hulu">Hulu</button>
         <button class="filter-chip" data-platform="HIDIVE">HIDIVE</button>
       </div>
+
+      <div id="wishlist-toolbar" class="wishlist-toolbar hidden">
+        <span class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
+        <div class="wishlist-toolbar-actions">
+          <button id="export-wishlist-btn" class="secondary-btn" data-i18n="btn_export">⬇ Export JSON</button>
+          <button id="import-wishlist-btn" class="secondary-btn" data-i18n="btn_import">⬆ Import JSON</button>
+          <input type="file" id="import-wishlist-file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
     </section>
 
     <section id="anime-view">
-      <div id="loading" class="status-msg" data-i18n="loading_msg">Fetching seasonal simulcasts &amp; posters...</div>
+      <div id="loading" class="status-msg" data-i18n="loading_msg">Fetching seasonal simulcasts & posters...</div>
       <div id="anime-grid" class="anime-grid"></div>
+      <div id="load-more-wrap" class="load-more-wrap hidden">
+        <button id="load-more-btn" class="load-more-btn" data-i18n="btn_load_more">Load More Anime</button>
+      </div>
     </section>
 
     <section id="news-view" class="hidden">
       <div class="news-header">
-        <h2 data-i18n="news_title">Quick Simulcast Updates</h2>
-        <p data-i18n="news_desc">Short, spoiler-free announcements and streaming license drops.</p>
+        <div>
+          <h2 data-i18n="news_title">Quick Simulcast Updates</h2>
+          <p data-i18n="news_desc">Live anime announcements, trailers, and streaming license drops.</p>
+        </div>
+        <button id="refresh-news-btn" class="secondary-btn" data-i18n="btn_refresh_news">↻ Refresh Feed</button>
       </div>
+      <div id="news-loading" class="status-msg hidden" data-i18n="news_loading">Fetching latest anime news...</div>
       <div id="news-list" class="news-list"></div>
     </section>
   </main>
