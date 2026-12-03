@@ -1,5 +1,3 @@
-const JIKAN_API = ["https://", "api.jikan.moe", "/v4/seasons/upcoming?limit=24"].join("");
-
 let allAnime = [];
 let wishlist = JSON.parse(localStorage.getItem("simulalert_wishlist")) || [];
 let currentTab = "upcoming";
@@ -24,45 +22,90 @@ const sampleNews = [
   }
 ];
 
-async function fetchUpcomingAnime() {
-  try {
-    const res = await fetch(JIKAN_API);
-    if (!res.ok) throw new Error("API error");
-    const json = await res.json();
-    const rawMedia = json.data || [];
-
-    // Deduplicate by mal_id
-    const uniqueMap = new Map();
-    rawMedia.forEach((item) => {
-      if (!uniqueMap.has(item.mal_id)) {
-        uniqueMap.set(item.mal_id, item);
+async function tryAniList() {
+  const url = ["https://", "graphql", ".anilist.co"].join("");
+  const query = `
+    query {
+      Page(page: 1, perPage: 24) {
+        media(type: ANIME, status: NOT_YET_RELEASED, sort: POPULARITY_DESC) {
+          id
+          title { english romaji }
+          coverImage { extraLarge large }
+          startDate { year month day }
+          externalLinks { site }
+        }
       }
-    });
+    }
+  `;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ query })
+  });
+  if (!res.ok) throw new Error("AniList HTTP " + res.status);
+  const json = await res.json();
+  return json.data.Page.media.map((item) => {
+    const platforms = (item.externalLinks || [])
+      .map((l) => (l.site === "HBO Max" ? "Max" : l.site))
+      .filter((s) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon"].includes(s));
 
-    allAnime = Array.from(uniqueMap.values()).map((item) => {
-      const streamingList = (item.streaming || [])
-        .map((s) => (s.name === "HBO Max" ? "Max" : s.name))
-        .filter((name) =>
-          ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon Prime Video"].includes(name)
-        );
+    const dateStr = item.startDate?.year
+      ? `${item.startDate.year}-${String(item.startDate.month || "TBA").padStart(2, "0")}-${String(item.startDate.day || "TBA").padStart(2, "0")}`
+      : "Release Date TBA";
 
-      const dateStr = item.aired?.string && item.aired.string !== "Not available"
-        ? item.aired.string.split(" to ")[0]
-        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
+    return {
+      id: item.id,
+      title: item.title.english || item.title.romaji,
+      cover: item.coverImage.extraLarge || item.coverImage.large,
+      releaseDate: dateStr,
+      platforms: platforms.length > 0 ? [...new Set(platforms)] : ["Platform TBA"]
+    };
+  });
+}
 
-      return {
-        id: item.mal_id,
-        title: item.title_english || item.title,
-        cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-        releaseDate: dateStr,
-        platforms: streamingList.length > 0 ? [...new Set(streamingList)] : ["Platform TBA"]
-      };
-    });
+async function tryJikan() {
+  const url = ["https://", "api.jikan.moe", "/v4/seasons/upcoming"].join("");
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Jikan HTTP " + res.status);
+  const json = await res.json();
+  const uniqueMap = new Map();
+  (json.data || []).forEach((item) => {
+    if (!uniqueMap.has(item.mal_id)) uniqueMap.set(item.mal_id, item);
+  });
 
-    document.getElementById("loading").classList.add("hidden");
+  return Array.from(uniqueMap.values()).map((item) => {
+    const streamingList = (item.streaming || [])
+      .map((s) => (s.name === "HBO Max" ? "Max" : s.name))
+      .filter((name) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon Prime Video"].includes(name));
+
+    const dateStr = item.aired?.string && item.aired.string !== "Not available"
+      ? item.aired.string.split(" to ")[0]
+      : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
+
+    return {
+      id: item.mal_id,
+      title: item.title_english || item.title,
+      cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+      releaseDate: dateStr,
+      platforms: streamingList.length > 0 ? [...new Set(streamingList)] : ["Platform TBA"]
+    };
+  });
+}
+
+async function fetchUpcomingAnime() {
+  const loadingEl = document.getElementById("loading");
+  try {
+    allAnime = await tryAniList();
+    loadingEl.classList.add("hidden");
     renderAnime();
-  } catch (err) {
-    document.getElementById("loading").textContent = "Could not load anime feed. Please refresh in a few seconds.";
+  } catch (err1) {
+    try {
+      allAnime = await tryJikan();
+      loadingEl.classList.add("hidden");
+      renderAnime();
+    } catch (err2) {
+      loadingEl.textContent = `Feed error (${err1.message} / ${err2.message}). Try disabling ad-blockers or refreshing.`;
+    }
   }
 }
 
@@ -192,3 +235,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 
 updateWishlistCount();
 fetchUpcomingAnime();
+
