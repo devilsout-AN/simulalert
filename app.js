@@ -33,7 +33,34 @@ const I18N = {
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
     wishlist_backup_hint: "Back up or restore your saved watchlist:",
     btn_export: "⬇ Export JSON", btn_import: "⬆ Import JSON",
-    countdown_in: "In", countdown_today: "Drops today!"
+    countdown_in: "In", countdown_today: "Drops today!",
+    release_tba: "Release Date TBA", studio_label: "Studio", studio_tba: "Studio TBA",
+    feature_film: "Feature Film", ongoing_tba: "Ongoing / TBA", eps_tba: "TBA", eps_suffix: "eps",
+    season_1: "Season 1", season_n: "Season {n}", final_season: "Final Season", sequel_season: "Sequel Season", movie_label: "🎬 Movie",
+    streaming_now: "Streaming Now ({year})", streaming_now_generic: "Streaming Now",
+    ep_airing_label: "Ep {ep} • {date}",
+    modal_loading_extra: "Loading franchise seasons & latest news...",
+    franchise_header: "📺 Franchise History ({count} TV {seasonWord} Tracked)",
+    season_singular: "Season", season_plural: "Seasons",
+    status_released: "Released", status_airing: "Airing Now", status_upcoming: "Upcoming",
+    standalone_movie: "• Standalone or upcoming theatrical release.",
+    first_tv_season: "• First TV season in this series.",
+    watch_on_label: "Watch on:",
+    search_streaming_for: "Search streaming for {title} ↗",
+    latest_news_header: "📰 Latest News & Updates",
+    view_news_for: "View latest announcements & news for {title} →",
+    franchise_error: "Could not load season history ({error}).",
+    search_failed: "Search failed. Please try again.",
+    feed_error: "Feed error ({err1} / {err2}). Please refresh.",
+    no_synopsis: "No synopsis available yet.",
+    news_fallback_summary: "Read the full story on the source site.",
+    genres: {
+      "Action": "Action", "Adventure": "Adventure", "Comedy": "Comedy", "Drama": "Drama",
+      "Fantasy": "Fantasy", "Horror": "Horror", "Mystery": "Mystery", "Romance": "Romance",
+      "Sci-Fi": "Sci-Fi", "Slice of Life": "Slice of Life", "Sports": "Sports",
+      "Supernatural": "Supernatural", "Suspense": "Suspense", "Thriller": "Thriller",
+      "Ecchi": "Ecchi", "Mecha": "Mecha", "Music": "Music", "Psychological": "Psychological"
+    }
   },
   es: {
     tab_browse: "Explorar", tab_wishlist: "Lista", tab_news: "Noticias",
@@ -52,7 +79,34 @@ const I18N = {
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
     wishlist_backup_hint: "Respalda o restaura tu lista guardada:",
     btn_export: "⬇ Exportar JSON", btn_import: "⬆ Importar JSON",
-    countdown_in: "En", countdown_today: "¡Estrena hoy!"
+    countdown_in: "En", countdown_today: "¡Estrena hoy!",
+    release_tba: "Fecha por confirmar", studio_label: "Estudio", studio_tba: "Estudio por confirmar",
+    feature_film: "Película", ongoing_tba: "En curso / Por confirmar", eps_tba: "Por confirmar", eps_suffix: "eps",
+    season_1: "Temporada 1", season_n: "Temporada {n}", final_season: "Temporada Final", sequel_season: "Secuela", movie_label: "🎬 Película",
+    streaming_now: "Disponible ({year})", streaming_now_generic: "Disponible",
+    ep_airing_label: "Ep {ep} • {date}",
+    modal_loading_extra: "Cargando temporadas de la franquicia y noticias...",
+    franchise_header: "📺 Historial de Franquicia ({count} {seasonWord} de TV)",
+    season_singular: "Temporada", season_plural: "Temporadas",
+    status_released: "Estrenado", status_airing: "En emisión", status_upcoming: "Próximo",
+    standalone_movie: "• Estreno en cines o película independiente.",
+    first_tv_season: "• Primera temporada de TV de esta serie.",
+    watch_on_label: "Ver en:",
+    search_streaming_for: "Buscar streaming para {title} ↗",
+    latest_news_header: "📰 Últimas Noticias y Novedades",
+    view_news_for: "Ver noticias y anuncios de {title} →",
+    franchise_error: "No se pudo cargar el historial ({error}).",
+    search_failed: "Error al buscar. Inténtalo de nuevo.",
+    feed_error: "Error al cargar ({err1} / {err2}). Actualiza la página.",
+    no_synopsis: "Sinopsis aún no disponible.",
+    news_fallback_summary: "Lee la noticia completa en el sitio original.",
+    genres: {
+      "Action": "Acción", "Adventure": "Aventura", "Comedy": "Comedia", "Drama": "Drama",
+      "Fantasy": "Fantasía", "Horror": "Terror", "Mystery": "Misterio", "Romance": "Romance",
+      "Sci-Fi": "Ciencia ficción", "Slice of Life": "Recuentos de la vida", "Sports": "Deportes",
+      "Supernatural": "Sobrenatural", "Suspense": "Suspenso", "Thriller": "Suspenso",
+      "Ecchi": "Ecchi", "Mecha": "Mecha", "Music": "Música", "Psychological": "Psicológico"
+    }
   },
   ja: {
     tab_browse: "一覧", tab_wishlist: "お気に入り", tab_news: "ニュース",
@@ -71,7 +125,34 @@ const I18N = {
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
     wishlist_backup_hint: "ウォッチリストのバックアップ・復元:",
     btn_export: "⬇ JSON出力", btn_import: "⬆ JSON読込",
-    countdown_in: "あと", countdown_today: "本日配信！"
+    countdown_in: "あと", countdown_today: "本日配信！",
+    release_tba: "放送時期未定", studio_label: "制作", studio_tba: "制作未定",
+    feature_film: "劇場版", ongoing_tba: "放送中 / 未定", eps_tba: "未定", eps_suffix: "話",
+    season_1: "第1期", season_n: "第{n}期", final_season: "ファイナルシーズン", sequel_season: "続編", movie_label: "🎬 映画",
+    streaming_now: "配信中（{year}）", streaming_now_generic: "配信中",
+    ep_airing_label: "第{ep}話 • {date}",
+    modal_loading_extra: "シリーズ履歴と最新ニュースを読み込み中...",
+    franchise_header: "📺 シリーズ履歴（TVアニメ {count}作品）",
+    season_singular: "期", season_plural: "期",
+    status_released: "放送終了", status_airing: "放送中", status_upcoming: "放送予定",
+    standalone_movie: "• 劇場公開作品。",
+    first_tv_season: "• このシリーズの第1作目。",
+    watch_on_label: "配信サイト:",
+    search_streaming_for: "{title} の配信を検索 ↗",
+    latest_news_header: "📰 最新ニュース・情報",
+    view_news_for: "{title} の最新ニュースを見る →",
+    franchise_error: "シリーズ履歴を読み込めませんでした（{error}）。",
+    search_failed: "検索に失敗しました。もう一度お試しください。",
+    feed_error: "取得エラー（{err1} / {err2}）。更新してください。",
+    no_synopsis: "あらすじはまだありません。",
+    news_fallback_summary: "配信元の記事で詳細をご確認ください。",
+    genres: {
+      "Action": "アクション", "Adventure": "アドベンチャー", "Comedy": "コメディ", "Drama": "ドラマ",
+      "Fantasy": "ファンタジー", "Horror": "ホラー", "Mystery": "ミステリー", "Romance": "ロマンス",
+      "Sci-Fi": "SF", "Slice of Life": "日常", "Sports": "スポーツ",
+      "Supernatural": "超常・オカルト", "Suspense": "サスペンス", "Thriller": "スリラー",
+      "Ecchi": "エッチ", "Mecha": "メカ", "Music": "音楽", "Psychological": "サイコロジカル"
+    }
   }
 };
 
@@ -89,8 +170,34 @@ const fallbackNews = [
   { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
-function t(key) {
-  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+function t(key, vars = {}) {
+  const dict = I18N[currentLang] || I18N.en;
+  let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+  Object.entries(vars).forEach(([k, v]) => {
+    str = str.replaceAll(`{${k}}`, String(v));
+  });
+  return str;
+}
+
+function translateGenre(genre) {
+  const genreMap = (I18N[currentLang] && I18N[currentLang].genres) || {};
+  return genreMap[genre] || I18N.en.genres[genre] || genre;
+}
+
+function formatEpisodesLabel(format, episodesCount) {
+  if (format === "MOVIE") return t("feature_film");
+  if (episodesCount) return `${episodesCount} ${t("eps_suffix")}`;
+  return format === "NOT_YET_RELEASED" ? t("eps_tba") : t("ongoing_tba");
+}
+
+function formatStudioLabel(studio) {
+  if (!studio || studio === "Studio TBA") return t("studio_tba");
+  return studio;
+}
+
+function formatReleaseDateLabel(releaseDate) {
+  if (!releaseDate || releaseDate === "Release Date TBA") return t("release_tba");
+  return releaseDate.replaceAll("TBA", t("eps_tba"));
 }
 
 function applyLanguage(lang) {
@@ -118,24 +225,34 @@ function applyTheme(theme) {
 }
 
 function stripHtml(html) {
-  if (!html) return "No synopsis available yet.";
+  if (!html) return t("no_synopsis");
   const doc = new DOMParser().parseFromString(html, "text/html");
-  return doc.body.textContent || "No synopsis available yet.";
+  return doc.body.textContent || t("no_synopsis");
 }
 
 function detectSeasonLabel(title, relationsEdges, format) {
-  if (format === "MOVIE") return "🎬 Movie";
+  if (format === "MOVIE") return "MOVIE";
   if (format === "OVA" || format === "ONA") return format;
-  if (format === "SPECIAL") return "Special";
+  if (format === "SPECIAL") return "SPECIAL";
 
   const str = title || "";
   const seasonMatch = str.match(/Season\s*(\d+)/i) || str.match(/(\d+)(?:nd|rd|th)\s*Season/i) || str.match(/\bS(\d+)\b/i);
-  if (seasonMatch) return `Season ${seasonMatch.at(1)}`;
-  if (/Part\s*(\d+)/i.test(str)) return `Season 1 (${str.match(/Part\s*(\d+)/i).at(0)})`;
-  if (/Final Season/i.test(str)) return "Final Season";
+  if (seasonMatch) return `SEASON_${seasonMatch.at(1)}`;
+  if (/Part\s*(\d+)/i.test(str)) return `PART_${str.match(/Part\s*(\d+)/i).at(1)}`;
+  if (/Final Season/i.test(str)) return "FINAL_SEASON";
   const hasPrequel = (relationsEdges || []).some((e) => e.relationType === "PREQUEL");
-  if (hasPrequel) return "Sequel Season";
-  return "Season 1";
+  if (hasPrequel) return "SEQUEL_SEASON";
+  return "SEASON_1";
+}
+
+function formatSeasonLabel(code) {
+  if (!code || code === "Season 1" || code === "SEASON_1") return t("season_1");
+  if (code === "🎬 Movie" || code === "MOVIE") return t("movie_label");
+  if (code === "Final Season" || code === "FINAL_SEASON") return t("final_season");
+  if (code === "Sequel Season" || code === "SEQUEL_SEASON") return t("sequel_season");
+  if (code.startsWith("SEASON_")) return t("season_n", { n: code.replace("SEASON_", "") });
+  if (code.startsWith("PART_")) return `${t("season_1")} (Part ${code.replace("PART_", "")})`;
+  return code;
 }
 
 function buildYoutubeUrl(videoId) {
@@ -164,6 +281,20 @@ function formatCountdown(targetMs) {
   return `${t("countdown_in")} ${days}d ${hours}h`;
 }
 
+function formatAiringBadge(anime) {
+  if (anime.status === "RELEASING" && anime.nextEpisode && anime.nextAiringMs) {
+    const epDate = new Date(anime.nextAiringMs).toLocaleDateString(
+      currentLang === "ja" ? "ja-JP" : (currentLang === "es" ? "es-ES" : undefined),
+      { month: "short", day: "numeric" }
+    );
+    return t("ep_airing_label", { ep: anime.nextEpisode, date: epDate });
+  }
+  if (anime.status === "FINISHED") {
+    return anime.releaseYear ? t("streaming_now", { year: anime.releaseYear }) : t("streaming_now_generic");
+  }
+  return anime.airingInfo || "";
+}
+
 function downloadICS(anime) {
   if (!hasConfirmedReleaseDate(anime)) return;
   const startMs = anime.exactAiringMs || anime.sortTimestamp;
@@ -174,10 +305,11 @@ function downloadICS(anime) {
   const fmt = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const cleanText = (str) => String(str || "").replace(/[\r\n]+/g, " ").replace(/,/g, "\\,");
 
-  const summary = anime.airingInfo
-    ? `${anime.title} (${anime.airingInfo})`
-    : `${anime.title} — Premiere`;
-  const description = `Watch on: ${anime.platforms.join(", ")}. ${anime.description.slice(0, 220)}`;
+  const airText = formatAiringBadge(anime);
+  const summary = airText
+    ? `${anime.title} (${airText})`
+    : `${anime.title} — ${t("premiere")}`;
+  const description = `${t("watch_on_label")} ${anime.platforms.map(formatPlatformLabel).join(", ")}. ${anime.description.slice(0, 220)}`;
 
   const icsLines = [
     "BEGIN:VCALENDAR",
@@ -228,7 +360,6 @@ function mapAniListMedia(item) {
   const studioNodes = item.studios?.nodes || [];
   const displayTitle = item.title?.english || item.title?.romaji || "Untitled";
   const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title?.romaji || ""), item.relations?.edges, item.format);
-  const lengthText = item.format === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "Ongoing / TBA");
 
   return {
     id: item.id,
@@ -238,13 +369,15 @@ function mapAniListMedia(item) {
     status: item.status || "NOT_YET_RELEASED",
     cover: item.coverImage?.extraLarge || item.coverImage?.large || "",
     releaseDate: dateStr,
+    releaseYear: y || null,
+    nextEpisode: item.nextAiringEpisode?.episode || null,
     airingInfo,
     exactAiringMs,
     hasExactDate: Boolean(exactAiringMs || (y && m && d)),
     sortTimestamp,
     description: stripHtml(item.description),
     genres: item.genres || [],
-    episodes: lengthText,
+    episodesCount: item.episodes || null,
     studio: studioNodes.length > 0 ? studioNodes.at(0).name : "Studio TBA",
     trailerUrl,
     platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"]
@@ -369,7 +502,7 @@ async function searchAniListGlobal(term) {
     updateGenreOptions();
     renderAnime();
   } catch (e) {
-    loadingEl.textContent = "Search failed. Please try again.";
+    loadingEl.textContent = t("search_failed");
   }
 }
 
@@ -429,10 +562,12 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
       .map((e) => {
         const n = e.node;
         const name = n.title?.english || n.title?.romaji || "Untitled";
-        const typeTag = n.format === "MOVIE" ? "Movie" : "TV";
+        const typeTag = n.format === "MOVIE" ? t("feature_film") : "TV";
         const yr = n.startDate?.year ? ` (${n.startDate.year})` : "";
-        const eps = n.format === "TV" && n.episodes ? ` • ${n.episodes} eps` : "";
-        const st = n.status === "FINISHED" ? "Released" : (n.status === "RELEASING" ? "Airing Now" : "Upcoming");
+        const eps = n.format === "TV" && n.episodes ? ` • ${n.episodes} ${t("eps_suffix")}` : "";
+        const st = n.status === "FINISHED"
+          ? t("status_released")
+          : (n.status === "RELEASING" ? t("status_airing") : t("status_upcoming"));
 
         const seenUrls = new Set();
         const watchLinks = (n.externalLinks || [])
@@ -457,7 +592,10 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 
     const seasonHeader = document.createElement("div");
     seasonHeader.style.cssText = "font-weight:700; font-size:0.88rem; color:var(--primary); margin-bottom:0.35rem;";
-    seasonHeader.textContent = `📺 Franchise History (${tvCount} TV ${tvCount === 1 ? "Season" : "Seasons"} Tracked)`;
+    seasonHeader.textContent = t("franchise_header", {
+      count: tvCount,
+      seasonWord: tvCount === 1 ? t("season_singular") : t("season_plural")
+    });
     box.appendChild(seasonHeader);
 
     if (relatedEntries.length > 0) {
@@ -475,7 +613,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 
         const watchLabel = document.createElement("span");
         watchLabel.style.cssText = "font-size:0.76rem; color:var(--text-muted); font-weight:600;";
-        watchLabel.textContent = "Watch on:";
+        watchLabel.textContent = t("watch_on_label");
         watchRow.appendChild(watchLabel);
 
         if (entry.watchLinks.length > 0) {
@@ -495,7 +633,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
           fallbackA.href = searchUrl.toString();
           fallbackA.target = "_blank";
           fallbackA.rel = "noopener noreferrer";
-          fallbackA.textContent = `Search streaming for ${entry.seasonName} ↗`;
+          fallbackA.textContent = t("search_streaming_for", { title: entry.seasonName });
           fallbackA.style.cssText = "font-size:0.76rem; font-weight:600; color:#818cf8; text-decoration:underline;";
           watchRow.appendChild(fallbackA);
         }
@@ -506,13 +644,13 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
     } else {
       const p = document.createElement("div");
       p.style.cssText = "font-size:0.83rem; color:var(--text-muted); margin-bottom:0.2rem;";
-      p.textContent = currentFormat === "MOVIE" ? "• Standalone or upcoming theatrical release." : "• First TV season in this series.";
+      p.textContent = currentFormat === "MOVIE" ? t("standalone_movie") : t("first_tv_season");
       box.appendChild(p);
     }
 
     const newsHeader = document.createElement("div");
     newsHeader.style.cssText = "font-weight:700; font-size:0.88rem; color:#0284c7; margin-top:0.75rem; margin-bottom:0.3rem;";
-    newsHeader.textContent = "📰 Latest News & Updates";
+    newsHeader.textContent = t("latest_news_header");
     box.appendChild(newsHeader);
 
     const newsLink = document.createElement("a");
@@ -522,13 +660,13 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
     newsLink.target = "_blank";
     newsLink.rel = "noopener noreferrer";
     newsLink.style.cssText = "font-size:0.84rem; color:var(--text); text-decoration:underline;";
-    newsLink.textContent = `View latest announcements & news for ${title} →`;
+    newsLink.textContent = t("view_news_for", { title });
     box.appendChild(newsLink);
   } catch (e) {
     box.innerHTML = "";
     const errDiv = document.createElement("div");
     errDiv.style.cssText = "font-size:0.83rem; color:var(--text-muted);";
-    errDiv.textContent = `Could not load season history (${e.message}).`;
+    errDiv.textContent = t("franchise_error", { error: e.message });
     box.appendChild(errDiv);
   }
 }
@@ -563,13 +701,15 @@ async function fetchJikan(status, page = 1) {
       status,
       cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
       releaseDate: dateStr,
+      releaseYear: item.year || null,
+      nextEpisode: null,
       airingInfo: "",
       exactAiringMs: null,
       hasExactDate: Boolean(item.aired?.from),
       sortTimestamp,
-      description: item.synopsis || "No synopsis available yet.",
+      description: item.synopsis || t("no_synopsis"),
       genres: (item.genres || []).map((g) => g.name),
-      episodes: fmt === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "TBA"),
+      episodesCount: item.episodes || null,
       studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
       trailerUrl: item.trailer?.url || null,
       platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
@@ -612,7 +752,7 @@ function updateGenreOptions() {
   Array.from(genres).sort().forEach((g) => {
     const opt = document.createElement("option");
     opt.value = g;
-    opt.textContent = g;
+    opt.textContent = translateGenre(g);
     select.appendChild(opt);
   });
 
@@ -671,7 +811,7 @@ async function loadAnime(status, append = false) {
       renderAnime();
       updateLoadMoreButton();
     } catch (e2) {
-      if (loadingEl) loadingEl.textContent = `Feed error (${e1.message} / ${e2.message}). Please refresh.`;
+      if (loadingEl) loadingEl.textContent = t("feed_error", { err1: e1.message, err2: e2.message });
     }
   }
 }
@@ -729,14 +869,15 @@ function openModal(id) {
   const h2 = document.createElement("h2"); h2.textContent = anime.title;
 
   const countdown = formatCountdown(anime.sortTimestamp);
+  const dateOrAirText = formatAiringBadge(anime) || formatReleaseDateLabel(anime.releaseDate);
   const meta = document.createElement("div"); meta.className = "modal-meta";
-  meta.textContent = `${anime.seasonLabel || "Season 1"} • Studio: ${anime.studio} • ${anime.episodes} • ${anime.airingInfo || anime.releaseDate}${countdown ? ` (${countdown})` : ""}`;
+  meta.textContent = `${formatSeasonLabel(anime.seasonLabel)} • ${t("studio_label")}: ${formatStudioLabel(anime.studio)} • ${formatEpisodesLabel(anime.format, anime.episodesCount)} • ${dateOrAirText}${countdown ? ` (${countdown})` : ""}`;
 
   const genres = document.createElement("div"); genres.className = "genre-list";
   anime.genres.forEach((g) => {
     const s = document.createElement("span");
     s.className = "genre-pill";
-    s.textContent = g;
+    s.textContent = translateGenre(g);
     genres.appendChild(s);
   });
 
@@ -753,7 +894,7 @@ function openModal(id) {
   const extraBox = document.createElement("div");
   extraBox.id = "modal-extra-details";
   extraBox.className = "modal-extra-box";
-  extraBox.textContent = "Loading franchise seasons & latest news...";
+  extraBox.textContent = t("modal_loading_extra");
 
   const actions = document.createElement("div"); actions.className = "modal-actions";
 
@@ -835,15 +976,16 @@ function renderAnime() {
       wrap.appendChild(cd);
     }
 
-    const hint = document.createElement("span"); hint.className = "poster-hint"; hint.textContent = anime.seasonLabel || "Season 1";
+    const hint = document.createElement("span"); hint.className = "poster-hint"; hint.textContent = formatSeasonLabel(anime.seasonLabel);
     wrap.append(img, hint);
 
     const body = document.createElement("div"); body.className = "card-body";
     const title = document.createElement("div"); title.className = "card-title"; title.textContent = anime.title; title.onclick = () => openModal(anime.id);
     const meta = document.createElement("div"); meta.className = "meta";
-    meta.textContent = anime.airingInfo
-      ? (anime.status === "FINISHED" ? anime.airingInfo : `${t("next_ep")}: ${anime.airingInfo}`)
-      : `${t("premiere")}: ${anime.releaseDate}`;
+    const airBadge = formatAiringBadge(anime);
+    meta.textContent = airBadge
+      ? (anime.status === "FINISHED" ? airBadge : `${t("next_ep")}: ${airBadge}`)
+      : `${t("premiere")}: ${formatReleaseDateLabel(anime.releaseDate)}`;
 
     const badges = document.createElement("div"); badges.className = "badges";
     anime.platforms.forEach((p) => {
@@ -910,7 +1052,7 @@ async function fetchSingleFeed(feed) {
       source: feed.source,
       tag: category,
       title: item.title || "Untitled Article",
-      summary: cleanSummary ? `${cleanSummary}...` : "Read the full story on the source site.",
+      summary: cleanSummary ? `${cleanSummary}...` : t("news_fallback_summary"),
       link: item.link || "https://www.animenewsnetwork.com/",
       thumb: extractNewsThumbnail(item),
       pubDate: dateLabel,
