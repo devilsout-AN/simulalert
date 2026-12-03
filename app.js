@@ -17,7 +17,11 @@ function stripHtml(html) {
   return doc.body.textContent || "No synopsis available yet.";
 }
 
-function detectSeasonLabel(title, relationsEdges) {
+function detectSeasonLabel(title, relationsEdges, format) {
+  if (format === "MOVIE") return "🎬 Movie";
+  if (format === "OVA" || format === "ONA") return format;
+  if (format === "SPECIAL") return "Special";
+
   const t = title || "";
   const seasonMatch = t.match(/Season\s*(\d+)/i) || t.match(/(\d+)(?:nd|rd|th)\s*Season/i) || t.match(/\bS(\d+)\b/i);
   if (seasonMatch) return `Season ${seasonMatch.at(1)}`;
@@ -53,19 +57,20 @@ function mapAniListMedia(item) {
   const trailerUrl = item.trailer?.site === "youtube" ? buildYoutubeUrl(item.trailer.id) : null;
   const studioNodes = item.studios?.nodes || new Array();
   const displayTitle = item.title.english || item.title.romaji;
-  const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title.romaji || ""), item.relations?.edges);
+  const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title.romaji || ""), item.relations?.edges, item.format);
+  const lengthText = item.format === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "Ongoing / TBA");
 
   return {
-    id: item.id, title: displayTitle, seasonLabel, cover: item.coverImage.extraLarge || item.coverImage.large,
+    id: item.id, title: displayTitle, seasonLabel, format: item.format || "TV", cover: item.coverImage.extraLarge || item.coverImage.large,
     releaseDate: dateStr, airingInfo, sortTimestamp, description: stripHtml(item.description), genres: item.genres || new Array(),
-    episodes: item.episodes ? `${item.episodes} eps` : "Ongoing / TBA", studio: studioNodes.length > 0 ? studioNodes.at(0).name : "Studio TBA",
+    episodes: lengthText, studio: studioNodes.length > 0 ? studioNodes.at(0).name : "Studio TBA",
     trailerUrl, platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"]
   };
 }
 
 async function fetchAniList(status) {
   const url = ["https://", "graphql", ".anilist.co"].join("");
-  const query = `query ($status: MediaStatus) { Page(page: 1, perPage: 30) { media(type: ANIME, status: $status, sort: POPULARITY_DESC) { id status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
+  const query = `query ($status: MediaStatus) { Page(page: 1, perPage: 30) { media(type: ANIME, status: $status, sort: POPULARITY_DESC) { id format status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query, variables: { status } }) });
   if (!res.ok) throw new Error("AniList " + res.status);
   const json = await res.json();
@@ -78,7 +83,7 @@ async function searchAniListGlobal(term) {
   loadingEl.textContent = `Searching upcoming & airing anime for "${term}"...`;
   try {
     const url = ["https://", "graphql", ".anilist.co"].join("");
-    const query = `query ($search: String) { Page(page: 1, perPage: 24) { media(type: ANIME, search: $search, status_in: [NOT_YET_RELEASED, RELEASING], sort: SEARCH_MATCH) { id status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
+    const query = `query ($search: String) { Page(page: 1, perPage: 24) { media(type: ANIME, search: $search, status_in: [NOT_YET_RELEASED, RELEASING], sort: SEARCH_MATCH) { id format status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query, variables: { search: term } }) });
     const json = await res.json();
     liveSearchResults = (json.data?.Page?.media || new Array()).map(mapAniListMedia);
@@ -88,8 +93,7 @@ async function searchAniListGlobal(term) {
     loadingEl.textContent = "Search failed. Please try again.";
   }
 }
-
-async function fetchFranchiseDetails(id, title) {
+async function fetchFranchiseDetails(id, title, currentFormat) {
   const box = document.getElementById("modal-extra-details");
   if (!box) return;
   try {
@@ -99,36 +103,37 @@ async function fetchFranchiseDetails(id, title) {
     const json = await res.json();
     const edges = json.data?.Media?.relations?.edges || new Array();
 
-    const relatedSeasons = edges
-      .filter((e) => ["PREQUEL", "SEQUEL"].includes(e.relationType) && e.node?.format === "TV")
+    const relatedEntries = edges
+      .filter((e) => ["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT"].includes(e.relationType) && ["TV", "MOVIE"].includes(e.node?.format))
       .map((e) => {
         const n = e.node;
         const name = n.title.english || n.title.romaji;
+        const typeTag = n.format === "MOVIE" ? "Movie" : "TV";
         const yr = n.startDate?.year ? ` (${n.startDate.year})` : "";
-        const eps = n.episodes ? ` • ${n.episodes} eps` : "";
+        const eps = n.format === "TV" && n.episodes ? ` • ${n.episodes} eps` : "";
         const st = n.status === "FINISHED" ? "Released" : (n.status === "RELEASING" ? "Airing Now" : "Upcoming");
-        return `• ${name}${yr}${eps} [${st}]`;
+        return { isTV: n.format === "TV", text: `• [${typeTag}] ${name}${yr}${eps} — ${st}` };
       });
 
-    const totalSeasons = relatedSeasons.length + 1;
+    const tvCount = relatedEntries.filter((r) => r.isTV).length + (currentFormat === "TV" ? 1 : 0);
     box.innerHTML = "";
 
     const seasonHeader = document.createElement("div");
     seasonHeader.style.cssText = "font-weight:700; font-size:0.88rem; color:#a5b4fc; margin-bottom:0.35rem;";
-    seasonHeader.textContent = `📺 Franchise History (${totalSeasons} TV ${totalSeasons === 1 ? "Season" : "Seasons"} Tracked)`;
+    seasonHeader.textContent = `📺 Franchise History (${tvCount} TV ${tvCount === 1 ? "Season" : "Seasons"} Tracked)`;
     box.appendChild(seasonHeader);
 
-    if (relatedSeasons.length > 0) {
-      relatedSeasons.forEach((line) => {
+    if (relatedEntries.length > 0) {
+      relatedEntries.forEach((entry) => {
         const p = document.createElement("div");
         p.style.cssText = "font-size:0.83rem; color:#cbd5e1; margin-bottom:0.2rem;";
-        p.textContent = line;
+        p.textContent = entry.text;
         box.appendChild(p);
       });
     } else {
       const p = document.createElement("div");
       p.style.cssText = "font-size:0.83rem; color:#94a3b8; margin-bottom:0.2rem;";
-      p.textContent = "• First TV season in this series.";
+      p.textContent = currentFormat === "MOVIE" ? "• Standalone or upcoming theatrical release." : "• First TV season in this series.";
       box.appendChild(p);
     }
 
@@ -167,12 +172,13 @@ async function fetchJikan(status) {
     const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
     const studios = item.studios || new Array();
     const displayTitle = item.title_english || item.title;
-    const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), new Array());
+    const fmt = (item.type || "TV").toUpperCase();
+    const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), new Array(), fmt);
 
     return {
-      id: item.mal_id, title: displayTitle, seasonLabel, cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+      id: item.mal_id, title: displayTitle, seasonLabel, format: fmt, cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
       releaseDate: dateStr, airingInfo: "", sortTimestamp, description: item.synopsis || "No synopsis available yet.",
-      genres: (item.genres || new Array()).map((g) => g.name), episodes: item.episodes ? `${item.episodes} eps` : "TBA",
+      genres: (item.genres || new Array()).map((g) => g.name), episodes: fmt === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "TBA"),
       studio: studios.length > 0 ? studios.at(0).name : "Studio TBA", trailerUrl: item.trailer?.url || null,
       platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
     };
@@ -199,7 +205,6 @@ async function loadAnime(status) {
     }
   }
 }
-
 function getBadgeClass(platform) {
   const p = platform.toLowerCase();
   if (p.includes("crunchyroll")) return "badge badge-crunchyroll";
@@ -269,7 +274,7 @@ function openModal(id) {
   body.appendChild(grid);
   document.getElementById("anime-modal").classList.remove("hidden");
 
-  fetchFranchiseDetails(anime.id, anime.title);
+  fetchFranchiseDetails(anime.id, anime.title, anime.format);
 }
 
 function closeModal() { document.getElementById("anime-modal").classList.add("hidden"); }
@@ -387,4 +392,3 @@ document.getElementById("modal-backdrop").addEventListener("click", closeModal);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("sw.js"); }
 document.getElementById("wishlist-count").textContent = Object.keys(savedItems).length;
 loadAnime("NOT_YET_RELEASED");
-
