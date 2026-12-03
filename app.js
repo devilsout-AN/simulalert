@@ -86,7 +86,8 @@ async function fetchAniListByStatus(status) {
     }
 
     const trailerUrl =
-      item.trailer?.site === "youtube" && item.trailer?.id
+  const trailerUrl = item.trailer?.site === "youtube" && item.trailer?.id ? "https://youtube.com" + item.trailer.id : null;
+
         ? ["https://", "://youtube.com", item.trailer.id].join("")
         : null;
 
