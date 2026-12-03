@@ -101,7 +101,6 @@ body {
   padding: 0 1rem;
 }
 
-/* HERO BANNER */
 .hero {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(244, 63, 94, 0.12));
   border: 1px solid var(--border);
@@ -133,7 +132,6 @@ body {
   max-width: 640px;
 }
 
-/* CONTROLS */
 .filter-bar {
   display: flex;
   flex-direction: column;
@@ -240,7 +238,6 @@ body {
   border-color: var(--text);
 }
 
-/* ANIME GRID & CARDS */
 .anime-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -399,7 +396,6 @@ body {
   color: white;
 }
 
-/* MODAL POPUP */
 .modal {
   position: fixed;
   inset: 0;
@@ -521,7 +517,6 @@ body {
   font-size: 0.9rem;
 }
 
-/* NEWS TAB */
 .news-header {
   margin-bottom: 1.25rem;
 }
@@ -572,3 +567,5 @@ body {
 }
 
 .hidden {
+  display: none !important;
+}
