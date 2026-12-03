@@ -7,6 +7,7 @@ let liveSearchResults = [];
 let isLiveSearching = false;
 let searchDebounce = null;
 let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
+let wishlistSynced = false;
 let newsCache = [];
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", selectedGenre = "ALL", searchQuery = "", sortBy = "POPULARITY";
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
@@ -130,6 +131,13 @@ function buildYoutubeUrl(videoId) {
   return u.toString();
 }
 
+function hasConfirmedReleaseDate(anime) {
+  if (!anime) return false;
+  if (anime.exactAiringMs) return true;
+  if (anime.hasExactDate && anime.sortTimestamp < 9999999999999) return true;
+  return Boolean(anime.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(anime.releaseDate));
+}
+
 function formatCountdown(targetMs) {
   if (!targetMs || targetMs >= 9999999999999) return "";
   const diff = targetMs - Date.now();
@@ -143,8 +151,9 @@ function formatCountdown(targetMs) {
 }
 
 function downloadICS(anime) {
-  const startMs = anime.exactAiringMs || (anime.sortTimestamp < 9999999999999 ? anime.sortTimestamp : null);
-  if (!startMs) return;
+  if (!hasConfirmedReleaseDate(anime)) return;
+  const startMs = anime.exactAiringMs || anime.sortTimestamp;
+  if (!startMs || startMs >= 9999999999999) return;
 
   const start = new Date(startMs);
   const end = new Date(startMs + 30 * 60 * 1000);
@@ -259,6 +268,47 @@ async function fetchAniList(status, page = 1) {
     items: json.data.Page.media.map(mapAniListMedia),
     hasNextPage: Boolean(json.data.Page.pageInfo?.hasNextPage)
   };
+}
+
+async function refreshSavedItemsDates() {
+  const ids = Object.keys(savedItems).map(Number).filter(Boolean);
+  if (ids.length === 0 || wishlistSynced) return;
+  wishlistSynced = true;
+  try {
+    const url = "https://graphql.anilist.co";
+    const query = `query ($ids: [Int]) {
+      Page(page: 1, perPage: 50) {
+        media(type: ANIME, id_in: $ids) {
+          id format status
+          title { english romaji }
+          description(asHtml: false)
+          genres episodes
+          studios(isMain: true) { nodes { name } }
+          trailer { id site }
+          coverImage { extraLarge large }
+          startDate { year month day }
+          nextAiringEpisode { episode airingAt }
+          externalLinks { site }
+          relations { edges { relationType } }
+        }
+      }
+    }`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ query, variables: { ids } })
+    });
+    if (!res.ok) return;
+    const json = await res.json();
+    const updated = (json.data?.Page?.media || []).map(mapAniListMedia);
+    updated.forEach((fresh) => {
+      if (savedItems[fresh.id]) savedItems[fresh.id] = fresh;
+    });
+    localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
+    if (currentTab === "wishlist") renderAnime();
+  } catch (e) {
+    // Keep cached wishlist items if offline
+  }
 }
 
 async function searchAniListGlobal(term) {
@@ -602,7 +652,7 @@ function openModal(id) {
   wishBtn.onclick = () => { toggleWishlist(anime.id); openModal(anime.id); };
   actions.appendChild(wishBtn);
 
-  if (anime.hasExactDate && anime.sortTimestamp < 9999999999999) {
+  if (isSaved && hasConfirmedReleaseDate(anime)) {
     const calBtn = document.createElement("button");
     calBtn.className = "cal-btn";
     calBtn.textContent = t("add_calendar");
@@ -698,7 +748,7 @@ function renderAnime() {
     btn.onclick = () => toggleWishlist(anime.id);
     cardActions.appendChild(btn);
 
-    if (anime.hasExactDate && anime.sortTimestamp < 9999999999999) {
+    if (isSaved && hasConfirmedReleaseDate(anime)) {
       const calIconBtn = document.createElement("button");
       calIconBtn.className = "cal-icon-btn";
       calIconBtn.title = t("add_calendar");
@@ -839,6 +889,8 @@ function importWishlistFile(file) {
       });
       localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
       document.getElementById("wishlist-count").textContent = Object.keys(savedItems).length;
+      wishlistSynced = false;
+      refreshSavedItemsDates();
       updateGenreOptions();
       renderAnime();
       alert(`Imported ${added} anime into your wishlist!`);
@@ -866,6 +918,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     if (isNews) {
       fetchLiveNews();
     } else {
+      if (isWishlist) refreshSavedItemsDates();
       updateGenreOptions();
       renderAnime();
     }
