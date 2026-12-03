@@ -77,13 +77,16 @@ const I18N = {
 
 const NEWS_FEEDS = [
   { source: "ANN", url: "https://www.animenewsnetwork.com/all/rss.xml?ann-edition=us" },
-  { source: "Crunchyroll", url: "https://feeds.feedburner.com/crunchyroll/rss/anime" }
+  { source: "Crunchyroll", url: "https://feeds.feedburner.com/crunchyroll/rss/anime" },
+  { source: "MyAnimeList", url: "https://myanimelist.net/rss/news.xml" },
+  { source: "Otaku News", url: "https://www.otakunews.com/rss/rss.xml" }
 ];
 
 const fallbackNews = [
   { source: "ANN", tag: "Streaming Drop", title: "Crunchyroll Confirms Global Simulcast Lineup for Upcoming Season", summary: "Over 30 new and returning series will stream same-day with subtitles starting next month.", link: "https://www.animenewsnetwork.com/", thumb: "", pubDate: "", timestamp: 0 },
   { source: "Crunchyroll", tag: "Release Date", title: "New Sci-Fi Action Original Locks In Premiere Window", summary: "The studio released a 60-second teaser confirming Episode 1 drops globally on Netflix and Disney+.", link: "https://www.crunchyroll.com/news", thumb: "", pubDate: "", timestamp: 0 },
-  { source: "ANN", tag: "Dub Update", title: "Same-Day English Dub Announced for Top Fantasy Adaptation", summary: "Episode 1 sub and dub launch simultaneously on Max and Crunchyroll.", link: "https://www.animenewsnetwork.com/", thumb: "", pubDate: "", timestamp: 0 }
+  { source: "MyAnimeList", tag: "Community", title: "Top Anticipated Anime Series Highlighted Ahead of New Season", summary: "Fans weigh in on staff announcements, key visuals, and upcoming premiere dates.", link: "https://myanimelist.net/news", thumb: "", pubDate: "", timestamp: 0 },
+  { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
 function t(key) {
