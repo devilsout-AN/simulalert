@@ -52,6 +52,8 @@ function mapAniListMedia(item) {
   if (item.status === "RELEASING" && item.nextAiringEpisode) {
     const epDate = new Date(item.nextAiringEpisode.airingAt * 1000);
     airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  } else if (item.status === "FINISHED") {
+    airingInfo = `Streaming Now (${y || "Released"})`;
   }
 
   const trailerUrl = item.trailer?.site === "youtube" ? buildYoutubeUrl(item.trailer.id) : null;
@@ -61,8 +63,9 @@ function mapAniListMedia(item) {
   const lengthText = item.format === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "Ongoing / TBA");
 
   return {
-    id: item.id, title: displayTitle, seasonLabel, format: item.format || "TV", cover: item.coverImage.extraLarge || item.coverImage.large,
-    releaseDate: dateStr, airingInfo, sortTimestamp, description: stripHtml(item.description), genres: item.genres || new Array(),
+    id: item.id, title: displayTitle, seasonLabel, format: item.format || "TV", status: item.status || "NOT_YET_RELEASED",
+    cover: item.coverImage.extraLarge || item.coverImage.large, releaseDate: dateStr, airingInfo, sortTimestamp,
+    description: stripHtml(item.description), genres: item.genres || new Array(),
     episodes: lengthText, studio: studioNodes.length > 0 ? studioNodes.at(0).name : "Studio TBA",
     trailerUrl, platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"]
   };
@@ -80,19 +83,32 @@ async function fetchAniList(status) {
 async function searchAniListGlobal(term) {
   const loadingEl = document.getElementById("loading");
   loadingEl.classList.remove("hidden");
-  loadingEl.textContent = `Searching upcoming & airing anime for "${term}"...`;
+  loadingEl.textContent = `Searching anime for "${term}"...`;
   try {
     const url = ["https://", "graphql", ".anilist.co"].join("");
-    const query = `query ($search: String) { Page(page: 1, perPage: 24) { media(type: ANIME, search: $search, status_in: [NOT_YET_RELEASED, RELEASING], sort: SEARCH_MATCH) { id format status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
+    const query = `query ($search: String) { Page(page: 1, perPage: 20) { media(type: ANIME, search: $search, format_in: [TV, MOVIE], sort: SEARCH_MATCH) { id format status title { english romaji } description(asHtml: false) genres episodes studios(isMain: true) { nodes { name } } trailer { id site } coverImage { extraLarge large } startDate { year month day } nextAiringEpisode { episode airingAt } externalLinks { site } relations { edges { relationType } } } } }`;
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ query, variables: { search: term } }) });
     const json = await res.json();
-    liveSearchResults = (json.data?.Page?.media || new Array()).map(mapAniListMedia);
+    const allMatches = (json.data?.Page?.media || new Array()).map(mapAniListMedia);
+
+    const activeOrUpcoming = allMatches.filter((m) => m.status === "NOT_YET_RELEASED" || m.status === "RELEASING");
+    const hasUpcomingOrAiringTV = activeOrUpcoming.some((m) => m.format === "TV");
+
+    if (!hasUpcomingOrAiringTV) {
+      const latestFinishedTV = allMatches.find((m) => m.status === "FINISHED" && m.format === "TV");
+      if (latestFinishedTV) {
+        activeOrUpcoming.unshift(latestFinishedTV);
+      }
+    }
+
+    liveSearchResults = activeOrUpcoming.length > 0 ? activeOrUpcoming : allMatches.slice(0, 6);
     loadingEl.classList.add("hidden");
     renderAnime();
   } catch (e) {
     loadingEl.textContent = "Search failed. Please try again.";
   }
 }
+
 async function fetchFranchiseDetails(id, title, currentFormat) {
   const box = document.getElementById("modal-extra-details");
   if (!box) return;
@@ -176,7 +192,7 @@ async function fetchJikan(status) {
     const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), new Array(), fmt);
 
     return {
-      id: item.mal_id, title: displayTitle, seasonLabel, format: fmt, cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+      id: item.mal_id, title: displayTitle, seasonLabel, format: fmt, status, cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
       releaseDate: dateStr, airingInfo: "", sortTimestamp, description: item.synopsis || "No synopsis available yet.",
       genres: (item.genres || new Array()).map((g) => g.name), episodes: fmt === "MOVIE" ? "Feature Film" : (item.episodes ? `${item.episodes} eps` : "TBA"),
       studio: studios.length > 0 ? studios.at(0).name : "Studio TBA", trailerUrl: item.trailer?.url || null,
@@ -205,6 +221,7 @@ async function loadAnime(status) {
     }
   }
 }
+
 function getBadgeClass(platform) {
   const p = platform.toLowerCase();
   if (p.includes("crunchyroll")) return "badge badge-crunchyroll";
@@ -300,7 +317,7 @@ function renderAnime() {
 
   if (filtered.length === 0) {
     const msg = document.createElement("p"); msg.className = "status-msg";
-    msg.textContent = currentTab === "wishlist" ? "Your wishlist is empty. Tap '+ Alert Me' on any anime!" : "No upcoming or currently airing anime match those filters.";
+    msg.textContent = currentTab === "wishlist" ? "Your wishlist is empty. Tap '+ Alert Me' on any anime!" : "No anime match those filters right now.";
     grid.appendChild(msg); return;
   }
 
@@ -314,7 +331,8 @@ function renderAnime() {
 
     const body = document.createElement("div"); body.className = "card-body";
     const title = document.createElement("div"); title.className = "card-title"; title.textContent = anime.title; title.onclick = () => openModal(anime.id);
-    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = anime.airingInfo ? `Next: ${anime.airingInfo}` : `Premiere: ${anime.releaseDate}`;
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = anime.airingInfo ? (anime.status === "FINISHED" ? anime.airingInfo : `Next: ${anime.airingInfo}`) : `Premiere: ${anime.releaseDate}`;
     const badges = document.createElement("div"); badges.className = "badges";
     anime.platforms.forEach((p) => { const b = document.createElement("span"); b.className = getBadgeClass(p); b.textContent = p === "Disney Plus" ? "Disney+" : p; badges.appendChild(b); });
 
@@ -392,3 +410,4 @@ document.getElementById("modal-backdrop").addEventListener("click", closeModal);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("sw.js"); }
 document.getElementById("wishlist-count").textContent = Object.keys(savedItems).length;
 loadAnime("NOT_YET_RELEASED");
+
