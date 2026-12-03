@@ -100,8 +100,18 @@
         </div>
         <button id="refresh-news-btn" class="secondary-btn" data-i18n="btn_refresh_news">↻ Refresh Feed</button>
       </div>
+
+      <div class="news-source-bar" id="news-source-bar">
+        <button class="filter-chip news-source-chip active" data-source="ALL" data-i18n="news_all_sources">All Sources</button>
+        <button class="filter-chip news-source-chip" data-source="ANN">Anime News Network</button>
+        <button class="filter-chip news-source-chip" data-source="Crunchyroll">Crunchyroll</button>
+      </div>
+
       <div id="news-loading" class="status-msg hidden" data-i18n="news_loading">Fetching latest anime news...</div>
       <div id="news-list" class="news-list"></div>
+      <div id="news-load-more-wrap" class="load-more-wrap hidden">
+        <button id="news-load-more-btn" class="load-more-btn" data-i18n="btn_more_news">Load More Articles</button>
+      </div>
     </section>
   </main>
 
