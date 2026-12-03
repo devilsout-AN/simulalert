@@ -32,7 +32,7 @@ async function fetchAniList(status) {
       const epDate = new Date(item.nextAiringEpisode.airingAt * 1000);
       airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
     }
-    const trailerUrl = item.trailer?.site === "youtube" && item.trailer?.id ? ["https://", "://youtube.com", "/watch?v=", item.trailer.id].join("") : null;
+    const trailerUrl = item.trailer?.site === "youtube" && item.trailer?.id ? ["https://", "www.youtube.com", "/watch?v=", item.trailer.id].join("") : null;
     const studioNodes = item.studios?.nodes || new Array();
     return {
       id: item.id, title: item.title.english || item.title.romaji, cover: item.coverImage.extraLarge || item.coverImage.large,
