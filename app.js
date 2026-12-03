@@ -28,6 +28,7 @@ const I18N = {
     news_loading: "Fetching latest anime news...", btn_refresh_news: "↻ Refresh Feed",
     alert_me: "+ Alert Me", in_wishlist: "🔔 In Wishlist", premiere: "Premiere", next_ep: "Next",
     watch_trailer: "▶ Watch Trailer", add_calendar: "📅 Add to Calendar",
+    search_streaming_btn: "🔍 Search Streaming",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
@@ -74,6 +75,7 @@ const I18N = {
     news_loading: "Cargando noticias de anime...", btn_refresh_news: "↻ Actualizar",
     alert_me: "+ Avisarme", in_wishlist: "🔔 En Mi Lista", premiere: "Estreno", next_ep: "Próximo",
     watch_trailer: "▶ Ver Tráiler", add_calendar: "📅 Añadir al Calendario",
+    search_streaming_btn: "🔍 Buscar Streaming",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
@@ -120,6 +122,7 @@ const I18N = {
     news_loading: "最新ニュースを取得中...", btn_refresh_news: "↻ 更新",
     alert_me: "+ 通知登録", in_wishlist: "🔔 登録済み", premiere: "放送予定", next_ep: "次回",
     watch_trailer: "▶ 予告編を見る", add_calendar: "📅 カレンダーに追加",
+    search_streaming_btn: "🔍 配信を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
@@ -262,6 +265,21 @@ function buildYoutubeUrl(videoId) {
   return u.toString();
 }
 
+function detectPlatformFromLink(link) {
+  if (!link || link.type === "INFO") return null;
+  const site = (link.site || "").toLowerCase();
+  const url = (link.url || "").toLowerCase();
+
+  if (site.includes("crunchyroll") || url.includes("crunchyroll.com")) return "Crunchyroll";
+  if (site.includes("netflix") || url.includes("netflix.com")) return "Netflix";
+  if (site.includes("disney") || url.includes("disneyplus.com")) return "Disney Plus";
+  if (site === "max" || site.includes("hbo") || url.includes("max.com") || url.includes("hbomax.com")) return "Max";
+  if (site.includes("hulu") || url.includes("hulu.com")) return "Hulu";
+  if (site.includes("hidive") || url.includes("hidive.com")) return "HIDIVE";
+  if (site.includes("amazon") || site.includes("prime") || url.includes("primevideo.com") || url.includes("amazon.com")) return "Amazon";
+  return null;
+}
+
 function hasConfirmedReleaseDate(anime) {
   if (!anime) return false;
   if (anime.exactAiringMs) return true;
@@ -340,8 +358,8 @@ function downloadICS(anime) {
 function mapAniListMedia(item) {
   const links = item.externalLinks || [];
   const platforms = links
-    .map((l) => (l.site === "HBO Max" ? "Max" : l.site))
-    .filter((s) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon"].includes(s));
+    .map(detectPlatformFromLink)
+    .filter(Boolean);
 
   const y = item.startDate?.year, m = item.startDate?.month, d = item.startDate?.day;
   const dateStr = y ? `${y}-${String(m || "TBA").padStart(2, "0")}-${String(d || "TBA").padStart(2, "0")}` : "Release Date TBA";
@@ -399,7 +417,7 @@ async function fetchAniList(status, page = 1) {
         coverImage { extraLarge large }
         startDate { year month day }
         nextAiringEpisode { episode airingAt }
-        externalLinks { site }
+        externalLinks { site url type }
         relations { edges { relationType } }
       }
     }
@@ -435,7 +453,7 @@ async function refreshSavedItemsDates() {
           coverImage { extraLarge large }
           startDate { year month day }
           nextAiringEpisode { episode airingAt }
-          externalLinks { site }
+          externalLinks { site url type }
           relations { edges { relationType } }
         }
       }
@@ -476,7 +494,7 @@ async function searchAniListGlobal(term) {
           coverImage { extraLarge large }
           startDate { year month day }
           nextAiringEpisode { episode airingAt }
-          externalLinks { site }
+          externalLinks { site url type }
           relations { edges { relationType } }
         }
       }
@@ -510,17 +528,11 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
   const box = document.getElementById("modal-extra-details");
   if (!box) return;
 
-  const trackedPlatforms = [
-    "Crunchyroll", "Netflix", "Disney Plus", "Disney+",
-    "HBO Max", "Max", "Hulu", "HIDIVE",
-    "Amazon Prime Video", "Amazon"
-  ];
-
-  const normalizePlatform = (site) => {
-    if (site === "HBO Max") return "Max";
-    if (site === "Disney Plus") return "Disney+";
-    if (site === "Amazon Prime Video" || site === "Amazon") return "Prime Video";
-    return site;
+  const normalizePlatform = (link) => {
+    const detected = detectPlatformFromLink(link);
+    if (detected === "Disney Plus") return "Disney+";
+    if (detected === "Amazon") return "Prime Video";
+    return detected;
   };
 
   try {
@@ -571,8 +583,8 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 
         const seenUrls = new Set();
         const watchLinks = (n.externalLinks || [])
-          .filter((l) => l.url && trackedPlatforms.includes(l.site))
-          .map((l) => ({ label: normalizePlatform(l.site), url: l.url }))
+          .filter((l) => l.url && normalizePlatform(l))
+          .map((l) => ({ label: normalizePlatform(l), url: l.url }))
           .filter((sl) => {
             if (seenUrls.has(sl.url)) return false;
             seenUrls.add(sl.url);
@@ -681,8 +693,8 @@ async function fetchJikan(status, page = 1) {
 
   const items = Array.from(map.values()).map((item) => {
     const streaming = (item.streaming || [])
-      .map((s) => (s.name === "HBO Max" ? "Max" : (s.name === "Amazon Prime Video" ? "Amazon" : s.name)))
-      .filter((n) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon"].includes(n));
+      .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
+      .filter(Boolean);
 
     const dateStr = item.aired?.string && item.aired.string !== "Not available"
       ? item.aired.string.split(" to ").at(0)
@@ -921,6 +933,16 @@ function openModal(id) {
     a.rel = "noopener";
     a.textContent = t("watch_trailer");
     actions.appendChild(a);
+  } else if (anime.platforms.includes("Platform TBA")) {
+    const searchUrl = new URL("https://www.justwatch.com/us/search");
+    searchUrl.searchParams.set("q", anime.title);
+    const searchA = document.createElement("a");
+    searchA.className = "cal-btn";
+    searchA.href = searchUrl.toString();
+    searchA.target = "_blank";
+    searchA.rel = "noopener noreferrer";
+    searchA.textContent = t("search_streaming_btn");
+    actions.appendChild(searchA);
   }
 
   info.append(h2, meta, genres, badges, desc, extraBox, actions);
