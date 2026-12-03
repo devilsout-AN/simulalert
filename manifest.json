@@ -1,0 +1,16 @@
+{
+  "name": "SimulAlert — Anime Release Tracker",
+  "short_name": "SimulAlert",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Track upcoming anime releases, streaming platforms, and your personal wishlist.",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

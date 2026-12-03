@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d16" />
+  <title>SimulAlert — Anime Release Tracker & Wishlist</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">
+        <span class="logo-icon">🔔</span>
+        <h1>Simul<span>Alert</span></h1>
+      </div>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="upcoming">Upcoming</button>
+        <button class="tab-btn" data-tab="wishlist">Wishlist (<span id="wishlist-count">0</span>)</button>
+        <button class="tab-btn" data-tab="news">News</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="filter-bar" class="filter-bar">
+      <input type="text" id="search-input" placeholder="Search upcoming anime..." />
+      <div class="platform-filters" id="platform-filters">
+        <button class="filter-chip active" data-platform="ALL">All Platforms</button>
+        <button class="filter-chip" data-platform="Crunchyroll">Crunchyroll</button>
+        <button class="filter-chip" data-platform="Netflix">Netflix</button>
+        <button class="filter-chip" data-platform="Disney Plus">Disney+</button>
+        <button class="filter-chip" data-platform="Max">Max (HBO)</button>
+        <button class="filter-chip" data-platform="Hulu">Hulu</button>
+        <button class="filter-chip" data-platform="HIDIVE">HIDIVE</button>
+      </div>
+    </section>
+
+    <section id="anime-view">
+      <div id="loading" class="status-msg">Fetching seasonal simulcasts & posters...</div>
+      <div id="anime-grid" class="anime-grid"></div>
+    </section>
+
+    <section id="news-view" class="hidden">
+      <div class="news-header">
+        <h2>Quick Simulcast Updates</h2>
+        <p>Short, spoiler-free announcements and streaming license drops.</p>
+      </div>
+      <div id="news-list" class="news-list"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
