@@ -1,4 +1,4 @@
-let animeCache = { NOT_YET_RELEASED: [], RELEASING: [] };
+let animeCache = { NOT_YET_RELEASED: new Array(), RELEASING: new Array() };
 let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", searchQuery = "", sortBy = "POPULARITY";
 
@@ -22,7 +22,8 @@ async function fetchAniList(status) {
   const json = await res.json();
 
   return json.data.Page.media.map((item) => {
-    const platforms = (item.externalLinks || []).map((l) => (l.site === "HBO Max" ? "Max" : l.site)).filter((s) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon"].includes(s));
+    const links = item.externalLinks || new Array();
+    const platforms = links.map((l) => (l.site === "HBO Max" ? "Max" : l.site)).filter((s) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon"].includes(s));
     const y = item.startDate?.year, m = item.startDate?.month, d = item.startDate?.day;
     const dateStr = y ? `${y}-${String(m || "TBA").padStart(2, "0")}-${String(d || "TBA").padStart(2, "0")}` : "Release Date TBA";
     const sortTimestamp = y ? new Date(y, (m || 12) - 1, d || 28).getTime() : 9999999999999;
@@ -31,11 +32,11 @@ async function fetchAniList(status) {
       const epDate = new Date(item.nextAiringEpisode.airingAt * 1000);
       airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
     }
-    const trailerUrl = item.trailer?.site === "youtube" && item.trailer?.id ? ["https://", "://youtube.com", item.trailer.id].join("") : null;
-    const studioNodes = item.studios?.nodes || [];
+    const trailerUrl = item.trailer?.site === "youtube" && item.trailer?.id ? ["https://", "://youtube.com", "/watch?v=", item.trailer.id].join("") : null;
+    const studioNodes = item.studios?.nodes || new Array();
     return {
       id: item.id, title: item.title.english || item.title.romaji, cover: item.coverImage.extraLarge || item.coverImage.large,
-      releaseDate: dateStr, airingInfo, sortTimestamp, description: stripHtml(item.description), genres: item.genres || [],
+      releaseDate: dateStr, airingInfo, sortTimestamp, description: stripHtml(item.description), genres: item.genres || new Array(),
       episodes: item.episodes ? `${item.episodes} eps` : "Ongoing / TBA", studio: studioNodes.length > 0 ? studioNodes[0].name : "Studio TBA",
       trailerUrl, platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"]
     };
@@ -48,17 +49,17 @@ async function fetchJikan(status) {
   if (!res.ok) throw new Error("Jikan " + res.status);
   const json = await res.json();
   const map = new Map();
-  (json.data || []).forEach((item) => { if (!map.has(item.mal_id)) map.set(item.mal_id, item); });
+  (json.data || new Array()).forEach((item) => { if (!map.has(item.mal_id)) map.set(item.mal_id, item); });
 
   return Array.from(map.values()).map((item) => {
-    const streaming = (item.streaming || []).map((s) => (s.name === "HBO Max" ? "Max" : s.name)).filter((n) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon Prime Video"].includes(n));
-    const dateStr = item.aired?.string && item.aired.string !== "Not available" ? item.aired.string.split(" to ")[0] : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
+    const streaming = (item.streaming || new Array()).map((s) => (s.name === "HBO Max" ? "Max" : s.name)).filter((n) => ["Crunchyroll", "Netflix", "Disney Plus", "Max", "Hulu", "HIDIVE", "Amazon Prime Video"].includes(n));
+    const dateStr = item.aired?.string && item.aired.string !== "Not available" ? item.aired.string.split(" to ").at(0) : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
     const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
-    const studios = item.studios || [];
+    const studios = item.studios || new Array();
     return {
       id: item.mal_id, title: item.title_english || item.title, cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
       releaseDate: dateStr, airingInfo: "", sortTimestamp, description: item.synopsis || "No synopsis available yet.",
-      genres: (item.genres || []).map((g) => g.name), episodes: item.episodes ? `${item.episodes} eps` : "TBA",
+      genres: (item.genres || new Array()).map((g) => g.name), episodes: item.episodes ? `${item.episodes} eps` : "TBA",
       studio: studios.length > 0 ? studios[0].name : "Studio TBA", trailerUrl: item.trailer?.url || null,
       platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
     };
@@ -96,7 +97,6 @@ function getBadgeClass(platform) {
   if (p.includes("hidive")) return "badge badge-hidive";
   return "badge";
 }
-
 function findAnimeById(id) {
   return animeCache.NOT_YET_RELEASED.find((a) => a.id === id) || animeCache.RELEASING.find((a) => a.id === id) || savedItems[id];
 }
@@ -163,64 +163,74 @@ function renderAnime() {
     const msg = document.createElement("p"); msg.className = "status-msg";
     msg.textContent = currentTab === "wishlist" ? "Your wishlist is empty. Tap '+ Alert Me' on any anime!" : "No anime match those filters right now.";
     grid.appendChild(msg); return;
+  }
+
   filtered.forEach((anime) => {
-const isSaved = Boolean(savedItems[anime.id]);
-const card = document.createElement("div"); card.className = "card";
-const wrap = document.createElement("div"); wrap.className = "poster-wrap"; wrap.onclick = () => openModal(anime.id);
-const img = document.createElement("img"); img.src = anime.cover; img.alt = anime.title; img.loading = "lazy";
-const hint = document.createElement("span"); hint.className = "poster-hint"; hint.textContent = "Details";
-wrap.append(img, hint);
-const body = document.createElement("div"); body.className = "card-body";
-const title = document.createElement("div"); title.className = "card-title"; title.textContent = anime.title; title.onclick = () => openModal(anime.id);
-const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = anime.airingInfo ? Next: ${anime.airingInfo} : Premiere: ${anime.releaseDate};
-const badges = document.createElement("div"); badges.className = "badges";
-anime.platforms.forEach((p) => { const b = document.createElement("span"); b.className = getBadgeClass(p); b.textContent = p === "Disney Plus" ? "Disney+" : p; badges.appendChild(b); });
-const btn = document.createElement("button"); btn.className = isSaved ? "wish-btn saved" : "wish-btn";
-btn.textContent = isSaved ? "🔔 In Wishlist" : "+ Alert Me"; btn.onclick = () => toggleWishlist(anime.id);
-body.append(title, meta, badges, btn);
-card.append(wrap, body);
-grid.appendChild(card);
-});
+    const isSaved = Boolean(savedItems[anime.id]);
+    const card = document.createElement("div"); card.className = "card";
+    const wrap = document.createElement("div"); wrap.className = "poster-wrap"; wrap.onclick = () => openModal(anime.id);
+    const img = document.createElement("img"); img.src = anime.cover; img.alt = anime.title; img.loading = "lazy";
+    const hint = document.createElement("span"); hint.className = "poster-hint"; hint.textContent = "Details";
+    wrap.append(img, hint);
+
+    const body = document.createElement("div"); body.className = "card-body";
+    const title = document.createElement("div"); title.className = "card-title"; title.textContent = anime.title; title.onclick = () => openModal(anime.id);
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = anime.airingInfo ? `Next: ${anime.airingInfo}` : `Premiere: ${anime.releaseDate}`;
+    const badges = document.createElement("div"); badges.className = "badges";
+    anime.platforms.forEach((p) => { const b = document.createElement("span"); b.className = getBadgeClass(p); b.textContent = p === "Disney Plus" ? "Disney+" : p; badges.appendChild(b); });
+
+    const btn = document.createElement("button"); btn.className = isSaved ? "wish-btn saved" : "wish-btn";
+    btn.textContent = isSaved ? "🔔 In Wishlist" : "+ Alert Me"; btn.onclick = () => toggleWishlist(anime.id);
+
+    body.append(title, meta, badges, btn);
+    card.append(wrap, body);
+    grid.appendChild(card);
+  });
 }
+
 function renderNews() {
-const list = document.getElementById("news-list"); list.innerHTML = "";
-sampleNews.forEach((n) => {
-const card = document.createElement("article"); card.className = "news-card";
-const tag = document.createElement("span"); tag.className = "news-tag"; tag.textContent = n.tag;
-const h3 = document.createElement("h3"); h3.textContent = n.title;
-const p = document.createElement("p"); p.textContent = n.summary;
-card.append(tag, h3, p); list.appendChild(card);
-});
+  const list = document.getElementById("news-list"); list.innerHTML = "";
+  sampleNews.forEach((n) => {
+    const card = document.createElement("article"); card.className = "news-card";
+    const tag = document.createElement("span"); tag.className = "news-tag"; tag.textContent = n.tag;
+    const h3 = document.createElement("h3"); h3.textContent = n.title;
+    const p = document.createElement("p"); p.textContent = n.summary;
+    card.append(tag, h3, p); list.appendChild(card);
+  });
 }
+
 document.querySelectorAll(".tab-btn").forEach((btn) => {
-btn.addEventListener("click", () => {
-document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-btn.classList.add("active"); currentTab = btn.dataset.tab;
-const isNews = currentTab === "news";
-document.getElementById("anime-view").classList.toggle("hidden", isNews);
-document.getElementById("filter-bar").classList.toggle("hidden", isNews);
-document.getElementById("news-view").classList.toggle("hidden", !isNews);
-document.getElementById("season-toggle").classList.toggle("hidden", isNews || currentTab === "wishlist");
-isNews ? renderNews() : renderAnime();
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active"); currentTab = btn.dataset.tab;
+    const isNews = currentTab === "news";
+    document.getElementById("anime-view").classList.toggle("hidden", isNews);
+    document.getElementById("filter-bar").classList.toggle("hidden", isNews);
+    document.getElementById("news-view").classList.toggle("hidden", !isNews);
+    document.getElementById("season-toggle").classList.toggle("hidden", isNews || currentTab === "wishlist");
+    isNews ? renderNews() : renderAnime();
+  });
 });
-});
+
 document.querySelectorAll(".season-btn").forEach((btn) => {
-btn.addEventListener("click", () => {
-document.querySelectorAll(".season-btn").forEach((b) => b.classList.remove("active"));
-btn.classList.add("active"); currentStatus = btn.dataset.status; loadAnime(currentStatus);
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".season-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active"); currentStatus = btn.dataset.status; loadAnime(currentStatus);
+  });
 });
-});
+
 document.querySelectorAll(".filter-chip").forEach((chip) => {
-chip.addEventListener("click", () => {
-document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
-chip.classList.add("active"); selectedPlatform = chip.dataset.platform; renderAnime();
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active"); selectedPlatform = chip.dataset.platform; renderAnime();
+  });
 });
-});
+
 document.getElementById("search-input").addEventListener("input", (e) => { searchQuery = e.target.value; renderAnime(); });
 document.getElementById("sort-select").addEventListener("change", (e) => { sortBy = e.target.value; renderAnime(); });
 document.getElementById("modal-close").addEventListener("click", closeModal);
 document.getElementById("modal-backdrop").addEventListener("click", closeModal);
+
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("sw.js"); }
 document.getElementById("wishlist-count").textContent = Object.keys(savedItems).length;
 loadAnime("NOT_YET_RELEASED");
-
