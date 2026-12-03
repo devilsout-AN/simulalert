@@ -1,0 +1,24 @@
+{
+  "name": "simulalert",
+  "version": "1.0.0",
+  "description": "Track upcoming anime releases, streaming platforms, and your personal wishlist.",
+  "main": "app.js",
+  "scripts": {
+    "dev": "npx serve .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devilsout-AN/simulalert.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/devilsout-AN/simulalert/issues"
+  },
+  "homepage": "https://github.com/devilsout-AN/simulalert#readme",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
