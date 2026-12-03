@@ -15,43 +15,53 @@
         <span class="logo-icon">🔔</span>
         <h1>Simul<span>Alert</span></h1>
       </div>
-      <nav class="tabs">
-        <button class="tab-btn active" data-tab="upcoming">Browse</button>
-        <button class="tab-btn" data-tab="wishlist">Wishlist (<span id="wishlist-count">0</span>)</button>
-        <button class="tab-btn" data-tab="news">News</button>
-      </nav>
+
+      <div class="nav-right">
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="upcoming" data-i18n="tab_browse">Browse</button>
+          <button class="tab-btn" data-tab="wishlist"><span data-i18n="tab_wishlist">Wishlist</span> (<span id="wishlist-count">0</span>)</button>
+          <button class="tab-btn" data-tab="news" data-i18n="tab_news">News</button>
+        </nav>
+
+        <div class="pref-controls">
+          <select id="lang-select" aria-label="Language" title="Language">
+            <option value="en">🌐 EN</option>
+            <option value="es">🌐 ES</option>
+            <option value="ja">🌐 日本語</option>
+          </select>
+          <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- HERO BANNER -->
     <section id="hero-banner" class="hero">
       <div class="hero-content">
-        <span class="hero-pill">✨ Seasonal Simulcast Radar</span>
-        <h2>Never miss a simulcast drop.</h2>
-        <p>Track currently airing &amp; upcoming anime, see where they stream, and build your personal release wishlist.</p>
+        <span class="hero-pill" data-i18n="hero_pill">✨ Seasonal Simulcast Radar</span>
+        <h2 data-i18n="hero_title">Never miss a simulcast drop.</h2>
+        <p data-i18n="hero_desc">Track currently airing &amp; upcoming anime, see where they stream, and build your personal release wishlist.</p>
       </div>
     </section>
 
-    <!-- CONTROLS: SEASON SWITCHER, SEARCH, SORT & PLATFORMS -->
     <section id="filter-bar" class="filter-bar">
       <div class="top-controls">
         <div class="season-toggle" id="season-toggle">
-          <button class="season-btn active" data-status="NOT_YET_RELEASED">Upcoming</button>
-          <button class="season-btn" data-status="RELEASING">Airing Now</button>
+          <button class="season-btn active" data-status="NOT_YET_RELEASED" data-i18n="btn_upcoming">Upcoming</button>
+          <button class="season-btn" data-status="RELEASING" data-i18n="btn_airing">Airing Now</button>
         </div>
 
         <div class="search-sort-group">
-          <input type="text" id="search-input" placeholder="Search anime titles..." />
+          <input type="text" id="search-input" data-i18n-placeholder="search_placeholder" placeholder="Search anime titles..." />
           <select id="sort-select" aria-label="Sort anime">
-            <option value="POPULARITY">Sort: Most Popular</option>
-            <option value="DATE_ASC">Sort: Earliest Premiere</option>
+            <option value="POPULARITY" data-i18n="sort_pop">Sort: Most Popular</option>
+            <option value="DATE_ASC" data-i18n="sort_date">Sort: Earliest Premiere</option>
           </select>
         </div>
       </div>
 
       <div class="platform-filters" id="platform-filters">
-        <button class="filter-chip active" data-platform="ALL">All Platforms</button>
+        <button class="filter-chip active" data-platform="ALL" data-i18n="filter_all">All Platforms</button>
         <button class="filter-chip" data-platform="Crunchyroll">Crunchyroll</button>
         <button class="filter-chip" data-platform="Netflix">Netflix</button>
         <button class="filter-chip" data-platform="Disney Plus">Disney+</button>
@@ -61,23 +71,20 @@
       </div>
     </section>
 
-    <!-- ANIME GRID -->
     <section id="anime-view">
-      <div id="loading" class="status-msg">Fetching seasonal simulcasts &amp; posters...</div>
+      <div id="loading" class="status-msg" data-i18n="loading_msg">Fetching seasonal simulcasts &amp; posters...</div>
       <div id="anime-grid" class="anime-grid"></div>
     </section>
 
-    <!-- BITE-SIZED NEWS TAB -->
     <section id="news-view" class="hidden">
       <div class="news-header">
-        <h2>Quick Simulcast Updates</h2>
-        <p>Short, spoiler-free announcements and streaming license drops.</p>
+        <h2 data-i18n="news_title">Quick Simulcast Updates</h2>
+        <p data-i18n="news_desc">Short, spoiler-free announcements and streaming license drops.</p>
       </div>
       <div id="news-list" class="news-list"></div>
     </section>
   </main>
 
-  <!-- ANIME DETAIL POPUP MODAL -->
   <div id="anime-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="modal-backdrop"></div>
     <div class="modal-card">
