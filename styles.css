@@ -178,6 +178,63 @@ body.has-offline-banner .navbar {
   border-color: var(--primary);
 }
 
+/* Grid Layout Picker Popover */
+.grid-picker-wrap {
+  position: relative;
+}
+
+.grid-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.grid-icon-btn.has-custom-grid {
+  border-color: var(--primary);
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.14);
+}
+
+.grid-layout-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 150;
+  min-width: 175px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.35rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.grid-option-btn {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.grid-option-btn:hover {
+  background: var(--surface-elevated);
+}
+
+.grid-option-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
 /* Container & Hero */
 .container {
   max-width: 1360px;
@@ -421,6 +478,28 @@ body.light-mode .hero-pill {
     grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-card), 1fr));
     gap: 0.75rem;
   }
+}
+
+#anime-view .anime-grid[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#anime-view .anime-grid[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#anime-view .anime-grid[data-cols="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#anime-view .anime-grid[data-cols="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+#anime-view .anime-grid[data-cols="compact"] {
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 0.75rem;
 }
 
 .card {
