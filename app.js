@@ -2071,6 +2071,21 @@ function importWishlistFile(file) {
   reader.readAsText(file);
 }
 
+function centerGridInViewport(grid) {
+  if (!grid) return;
+  requestAnimationFrame(() => {
+    grid.style.marginInline = "auto";
+    const rect = grid.getBoundingClientRect();
+    const headerHeight = document.querySelector(".navbar")?.offsetHeight || 72;
+    if (rect.top < headerHeight) {
+      window.scrollBy({
+        top: rect.top - headerHeight - 12,
+        behavior: "smooth"
+      });
+    }
+  });
+}
+
 function initGridLayoutPicker() {
   const grid = document.querySelector("#anime-view .anime-grid");
   const btn = document.getElementById("grid-layout-btn");
@@ -2081,7 +2096,7 @@ function initGridLayoutPicker() {
   const validModes = new Set(["auto", "2", "3", "4", "5", "compact"]);
   const optionButtons = Array.from(menu.querySelectorAll(".grid-option-btn"));
 
-  function applyGridMode(mode) {
+  function applyGridMode(mode, shouldCenter = false) {
     const safeMode = validModes.has(mode) ? mode : "auto";
     localStorage.setItem(STORAGE_KEY, safeMode);
 
@@ -2096,6 +2111,10 @@ function initGridLayoutPicker() {
     optionButtons.forEach((opt) => {
       opt.classList.toggle("active", opt.dataset.gridCols === safeMode);
     });
+
+    if (shouldCenter) {
+      centerGridInViewport(grid);
+    }
   }
 
   function setMenuOpen(open) {
@@ -2112,7 +2131,7 @@ function initGridLayoutPicker() {
   optionButtons.forEach((opt) => {
     opt.addEventListener("click", (e) => {
       e.stopPropagation();
-      applyGridMode(opt.dataset.gridCols);
+      applyGridMode(opt.dataset.gridCols, true);
       setMenuOpen(false);
     });
   });
@@ -2129,7 +2148,7 @@ function initGridLayoutPicker() {
     }
   });
 
-  applyGridMode(localStorage.getItem(STORAGE_KEY) || "auto");
+  applyGridMode(localStorage.getItem(STORAGE_KEY) || "auto", false);
 }
 
 function initApp() {
