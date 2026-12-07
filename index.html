@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SimulAlert — Anime Release Tracker & Wishlist</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -84,7 +84,7 @@
       </div>
 
       <div id="wishlist-toolbar" class="wishlist-toolbar hidden">
-        <span class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
+        <span id="wishlist-status-msg" class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
         <div class="wishlist-toolbar-actions">
           <button id="export-wishlist-btn" class="secondary-btn" data-i18n="btn_export">⬇ Export JSON</button>
           <button id="import-wishlist-btn" class="secondary-btn" data-i18n="btn_import">⬆ Import JSON</button>
@@ -158,4 +158,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
