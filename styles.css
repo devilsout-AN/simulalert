@@ -6,6 +6,8 @@
   --primary: #6366f1;
   --primary-glow: rgba(99, 102, 241, 0.35);
   --accent: #f43f5e;
+  --success: #10b981;
+  --warning: #f59e0b;
   --text: #f8fafc;
   --text-muted: #94a3b8;
   --desc-text: #cbd5e1;
@@ -21,6 +23,8 @@ body.light-mode {
   --primary: #4f46e5;
   --primary-glow: rgba(79, 70, 229, 0.2);
   --accent: #e11d48;
+  --success: #059669;
+  --warning: #d97706;
   --text: #0f172a;
   --text-muted: #475569;
   --desc-text: #334155;
@@ -48,6 +52,22 @@ body {
   transition: background-color 0.25s, color 0.25s;
 }
 
+.offline-banner {
+  background: linear-gradient(90deg, #b45309, #d97706);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.45rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 150;
+}
+
+.offline-banner.reconnected {
+  background: linear-gradient(90deg, #047857, #10b981);
+}
+
 .navbar {
   background: var(--nav-bg);
   backdrop-filter: blur(12px);
@@ -55,6 +75,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+}
+
+body.has-offline-banner .navbar {
+  top: 2rem;
 }
 
 .nav-container {
@@ -509,6 +533,91 @@ body {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
+.alert-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.alert-status-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.14rem 0.45rem;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.alert-pill-new {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+.alert-pill-date {
+  background: rgba(99, 102, 241, 0.18);
+  color: #a5b4fc;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+}
+
+.alert-pill-caughtup {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+body.light-mode .alert-pill-new { color: #e11d48; }
+body.light-mode .alert-pill-date { color: #4338ca; }
+body.light-mode .alert-pill-caughtup { color: #059669; }
+
+.progress-bar-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.35rem 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.progress-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--desc-text);
+  white-space: nowrap;
+}
+
+.progress-btns {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.prog-step-btn {
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.prog-step-btn:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.prog-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .card-body {
   padding: 0.72rem;
   display: flex;
@@ -553,6 +662,16 @@ body {
   border-radius: 5px;
   font-size: 0.68rem;
   font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  transition: transform 0.15s, filter 0.15s;
+}
+
+a.badge:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
 }
 
 .badge-crunchyroll {
@@ -600,7 +719,7 @@ body {
 .card-actions {
   display: flex;
   gap: 0.35rem;
-  margin-top: 0.45rem;
+  margin-top: 0.35rem;
 }
 
 .wish-btn {
@@ -719,6 +838,19 @@ body {
   display: grid;
   grid-template-columns: 200px 1fr;
   gap: 1.5rem;
+}
+
+.modal-progress-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 @media (max-width: 1024px) {
