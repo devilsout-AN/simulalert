@@ -492,7 +492,7 @@ function downloadICS(anime) {
   URL.revokeObjectURL(url);
 }
 
-function mapAniListMedia(item) {
+function mapAniListMedia(item, forcedStatus = null) {
   const links = item.externalLinks || [];
   const platforms = links
     .map(detectPlatformFromLink)
@@ -510,12 +510,13 @@ function mapAniListMedia(item) {
   const dateStr = y ? `${y}-${String(m || "TBA").padStart(2, "0")}-${String(d || "TBA").padStart(2, "0")}` : "Release Date TBA";
   const exactAiringMs = item.nextAiringEpisode?.airingAt ? item.nextAiringEpisode.airingAt * 1000 : null;
   const sortTimestamp = exactAiringMs || (y && m && d ? new Date(y, m - 1, d, 12, 0, 0).getTime() : (y ? new Date(y, (m || 12) - 1, d || 28).getTime() : 9999999999999));
+  const resolvedStatus = forcedStatus || item.status || "NOT_YET_RELEASED";
 
   let airingInfo = "";
-  if (item.status === "RELEASING" && item.nextAiringEpisode) {
+  if (resolvedStatus === "RELEASING" && item.nextAiringEpisode) {
     const epDate = new Date(exactAiringMs);
     airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
-  } else if (item.status === "FINISHED") {
+  } else if (resolvedStatus === "FINISHED") {
     airingInfo = `Streaming Now (${y || "Released"})`;
   }
 
@@ -529,7 +530,7 @@ function mapAniListMedia(item) {
     title: displayTitle,
     seasonLabel,
     format: item.format || "TV",
-    status: item.status || "NOT_YET_RELEASED",
+    status: resolvedStatus,
     cover: item.coverImage?.extraLarge || item.coverImage?.large || "",
     releaseDate: dateStr,
     releaseYear: y || null,
@@ -554,19 +555,23 @@ function adaptKitsuFallbackItem(item, status) {
     ? Date.parse(`${item.startDate}T12:00:00Z`)
     : 9999999999999;
 
+  const mappedPlatforms = Array.isArray(item.streamingLinks) && item.streamingLinks.length > 0
+    ? item.streamingLinks
+        .map((s) => (typeof s === "string" ? detectPlatformFromLink({ site: s, url: s }) || s : detectPlatformFromLink(s) || s.name))
+        .filter(Boolean)
+    : ["Platform TBA"];
+
   return {
     id: item.id,
     title: item.title || "Untitled",
     seasonLabel: detectSeasonLabel(item.title || "", [], "TV"),
     format: "TV",
-    status: status || item.status || "unknown",
+    status: status || item.status || "FINISHED",
     cover: item.coverImage || "",
     releaseDate: startDate,
     releaseYear: item.startDate ? Number(item.startDate.slice(0, 4)) || null : null,
     nextEpisode: null,
-    airingInfo: item.nextAiringAt
-      ? new Date(item.nextAiringAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })
-      : "",
+    airingInfo: status === "FINISHED" ? `Streaming Now (${item.startDate ? item.startDate.slice(0, 4) : "Released"})` : "",
     exactAiringMs: item.nextAiringAt || null,
     hasExactDate: Boolean(item.nextAiringAt || (item.startDate && /^\d{4}-\d{2}-\d{2}$/.test(item.startDate))),
     sortTimestamp: item.nextAiringAt || parsedMs,
@@ -575,9 +580,7 @@ function adaptKitsuFallbackItem(item, status) {
     episodesCount: item.episodeCount ?? null,
     studio: "Studio TBA",
     trailerUrl: null,
-    platforms: Array.isArray(item.streamingLinks) && item.streamingLinks.length > 0
-      ? item.streamingLinks
-      : ["Platform TBA"],
+    platforms: Array.from(new Set(mappedPlatforms)),
     platformLinks: {}
   };
 }
@@ -633,7 +636,7 @@ async function fetchAniList(status, page = 1) {
   if (!res.ok) throw new Error("AniList " + res.status);
   const json = await res.json();
   const items = json.data.Page.media
-    .map(mapAniListMedia)
+    .map((m) => mapAniListMedia(m, status))
     .filter((a) => !isBlockedAdultEntry(a));
 
   return {
@@ -642,26 +645,99 @@ async function fetchAniList(status, page = 1) {
   };
 }
 
+async function fetchJikanFinished(page = 1) {
+  const res = await fetch(`https://api.jikan.moe/v4/anime?status=complete&sfw=true&order_by=popularity&sort=asc&page=${page}`);
+  if (!res.ok) throw new Error("Jikan complete " + res.status);
+  const json = await res.json();
+
+  const items = (json.data || [])
+    .map((item) => {
+      const streaming = (item.streaming || [])
+        .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
+        .filter(Boolean);
+
+      const platformLinks = {};
+      (item.streaming || []).forEach((s) => {
+        const p = detectPlatformFromLink({ site: s.name, url: s.url });
+        if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
+      });
+
+      const yr = item.year || (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
+      const dateStr = item.aired?.string && item.aired.string !== "Not available"
+        ? item.aired.string.split(" to ").at(0)
+        : (yr ? `${yr}` : "Release Date TBA");
+      const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
+      const studios = item.studios || [];
+      const displayTitle = item.title_english || item.title;
+      const fmt = (item.type || "TV").toUpperCase();
+      const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), [], fmt);
+
+      return {
+        id: item.mal_id,
+        title: displayTitle,
+        seasonLabel,
+        format: fmt,
+        status: "FINISHED",
+        cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+        releaseDate: dateStr,
+        releaseYear: yr || null,
+        nextEpisode: null,
+        airingInfo: `Streaming Now (${yr || "Released"})`,
+        exactAiringMs: null,
+        hasExactDate: Boolean(item.aired?.from),
+        sortTimestamp,
+        description: item.synopsis || t("no_synopsis"),
+        genres: (item.genres || []).map((g) => g.name),
+        episodesCount: item.episodes || null,
+        studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
+        trailerUrl: item.trailer?.url || null,
+        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"],
+        platformLinks
+      };
+    })
+    .filter((a) => !isBlockedAdultEntry(a));
+
+  return {
+    items,
+    hasNextPage: Boolean(json.pagination?.has_next_page)
+  };
+}
+
 async function ensureCompletedFallbackLoaded() {
   if (completedFallbackLoaded) return;
   completedFallbackLoaded = true;
+  const collected = [];
+
   try {
-    const collected = [];
-    for (let p = 1; p <= 5; p++) {
+    for (let p = 1; p <= 6; p++) {
       if (p > 1) await sleep(300);
       const res = await fetchAniList("FINISHED", p);
       collected.push(...(res.items || []));
       if (!res.hasNextPage) break;
     }
-    const seen = new Set();
-    animeCache.FINISHED = collected.filter((a) => {
-      if (!a || seen.has(a.id)) return false;
-      seen.add(a.id);
-      return true;
-    });
-  } catch (_) {
-    animeCache.FINISHED = top10AllTime.filter((a) => a.status === "FINISHED");
-  }
+  } catch (_) {}
+
+  try {
+    for (let p = 1; p <= 3; p++) {
+      await sleep(350);
+      const jRes = await fetchJikanFinished(p);
+      collected.push(...(jRes.items || []));
+      if (!jRes.hasNextPage) break;
+    }
+  } catch (_) {}
+
+  try {
+    const kRes = await fetchKitsuFallback("FINISHED", 1);
+    collected.push(...(kRes.items || []));
+  } catch (_) {}
+
+  const seen = new Set();
+  const merged = collected.concat(top10AllTime.map((a) => ({ ...a, status: "FINISHED" })));
+  animeCache.FINISHED = merged.filter((a) => {
+    if (!a || !a.id || seen.has(a.id)) return false;
+    seen.add(a.id);
+    return true;
+  });
 }
 
 function renderTop10Sidebar() {
@@ -816,7 +892,7 @@ async function refreshSavedItemsDates() {
     if (!res.ok) return;
     const json = await res.json();
     const updated = (json.data?.Page?.media || [])
-      .map(mapAniListMedia)
+      .map((m) => mapAniListMedia(m))
       .filter((a) => !isBlockedAdultEntry(a));
     updated.forEach((fresh) => {
       if (savedItems[fresh.id]) savedItems[fresh.id] = fresh;
@@ -861,7 +937,7 @@ async function searchAniListGlobal(term) {
     if (!res.ok) throw new Error("Search " + res.status);
     const json = await res.json();
     liveSearchResults = (json.data?.Page?.media || [])
-      .map(mapAniListMedia)
+      .map((m) => mapAniListMedia(m))
       .filter((a) => !isBlockedAdultEntry(a));
 
     updateGenreOptions();
@@ -1462,9 +1538,10 @@ function matchesSelectedPlatform(anime) {
   const platforms = anime.platforms || [];
   if (platforms.includes(selectedPlatform)) return true;
 
-  // Match normalized aliases for Hulu, Disney+, and HIDIVE
   const normalized = platforms.map((p) => {
-    if (p === "Disney Plus") return "Disney Plus";
+    if (p === "Disney Plus" || p === "Disney+") return "Disney Plus";
+    if (p === "Hulu") return "Hulu";
+    if (p === "HIDIVE" || p === "Hidive") return "HIDIVE";
     return p;
   });
   return normalized.includes(selectedPlatform);
@@ -1516,7 +1593,7 @@ function renderAnime() {
       ensureCompletedFallbackLoaded().then(() => renderAnime());
     }
     const completedPool = (animeCache.FINISHED || [])
-      .concat(top10AllTime.filter((a) => a.status === "FINISHED"));
+      .concat(top10AllTime.map((a) => ({ ...a, status: "FINISHED" })));
     const seenIds = new Set();
     const uniqueCompleted = completedPool.filter((a) => {
       if (!a || seenIds.has(a.id)) return false;
