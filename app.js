@@ -3,6 +3,7 @@ let pageState = {
   NOT_YET_RELEASED: { page: 1, hasNextPage: true },
   RELEASING: { page: 1, hasNextPage: true }
 };
+let top10AllTime = [];
 let liveSearchResults = [];
 let isLiveSearching = false;
 let searchDebounce = null;
@@ -22,6 +23,7 @@ const I18N = {
     hero_desc: "Track currently airing & upcoming anime, see where they stream, and build your personal release wishlist.",
     btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search anime titles...",
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
+    top_10_title: "🏆 Top 10 of All Time", top_10_sub: "Highest rated anime series & films",
     loading_msg: "Fetching seasonal simulcasts & posters...", news_title: "Quick Simulcast Updates",
     news_desc: "Live anime announcements, trailers, and streaming license drops.",
     news_all_sources: "All Sources", btn_more_news: "Load More Articles",
@@ -69,6 +71,7 @@ const I18N = {
     hero_desc: "Sigue los animes en emisión y próximos estrenos, dónde verlos y crea tu lista de alertas.",
     btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar títulos de anime...",
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
+    top_10_title: "🏆 Top 10 de Todos los Tiempos", top_10_sub: "Animes mejor calificados de la historia",
     loading_msg: "Cargando estrenos y pósters...", news_title: "Actualizaciones en Vivo",
     news_desc: "Anuncios recientes, tráilers y nuevas licencias de streaming.",
     news_all_sources: "Todas las Fuentes", btn_more_news: "Cargar Más Artículos",
@@ -116,6 +119,7 @@ const I18N = {
     hero_desc: "放送中・放送予定のアニメや配信サイトをチェックして、自分だけの通知リストを作ろう。",
     btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "アニメタイトルを検索...",
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
+    top_10_title: "🏆 歴代アニメ評価 TOP10", top_10_sub: "歴代最高評価のアニメ作品",
     loading_msg: "アニメ情報を読み込み中...", news_title: "最新アニメニュース",
     news_desc: "最新のアニメ発表・PV・配信決定情報。",
     news_all_sources: "すべての配信元", btn_more_news: "記事をもっと見る",
@@ -221,6 +225,7 @@ function applyLanguage(lang) {
   });
   updateGenreOptions();
   renderAnime();
+  renderTop10Sidebar();
   if (currentTab === "news" && newsCache.length > 0) renderNewsList(newsCache);
 }
 
@@ -499,6 +504,126 @@ async function fetchAniList(status, page = 1) {
     items,
     hasNextPage: Boolean(json.data.Page.pageInfo?.hasNextPage)
   };
+}
+
+function renderTop10Sidebar() {
+  const listEl = document.getElementById("top-10-list");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+
+  top10AllTime.slice(0, 10).forEach((anime, idx) => {
+    const li = document.createElement("li");
+    li.className = "top-10-item";
+    li.onclick = () => openModal(anime.id);
+
+    const rank = document.createElement("span");
+    rank.className = "top-10-rank";
+    rank.textContent = `#${idx + 1}`;
+
+    const img = document.createElement("img");
+    img.className = "top-10-thumb";
+    img.src = anime.cover;
+    img.alt = anime.title;
+    img.loading = "lazy";
+
+    const info = document.createElement("div");
+    info.className = "top-10-info";
+
+    const title = document.createElement("div");
+    title.className = "top-10-title";
+    title.textContent = anime.title;
+
+    const meta = document.createElement("div");
+    meta.className = "top-10-meta";
+
+    if (anime.ratingScore) {
+      const scoreSpan = document.createElement("span");
+      scoreSpan.className = "top-10-score";
+      scoreSpan.textContent = `★ ${anime.ratingScore}`;
+      meta.appendChild(scoreSpan);
+    }
+
+    const subInfo = document.createElement("span");
+    const yearStr = anime.releaseYear ? `${anime.releaseYear}` : "";
+    const platStr = anime.platforms[0] !== "Platform TBA" ? formatPlatformLabel(anime.platforms[0]) : "";
+    subInfo.textContent = [yearStr, platStr].filter(Boolean).join(" • ");
+    if (subInfo.textContent) meta.appendChild(subInfo);
+
+    info.append(title, meta);
+    li.append(rank, img, info);
+    listEl.appendChild(li);
+  });
+}
+
+async function loadTop10AllTime() {
+  try {
+    const url = "https://graphql.anilist.co";
+    const query = `query {
+      Page(page: 1, perPage: 15) {
+        media(type: ANIME, isAdult: false, sort: SCORE_DESC) {
+          id format status averageScore
+          title { english romaji }
+          description(asHtml: false)
+          genres episodes
+          studios(isMain: true) { nodes { name } }
+          trailer { id site }
+          coverImage { extraLarge large }
+          startDate { year month day }
+          nextAiringEpisode { episode airingAt }
+          externalLinks { site url type }
+          relations { edges { relationType } }
+        }
+      }
+    }`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ query })
+    });
+    if (!res.ok) throw new Error("AniList top score " + res.status);
+    const json = await res.json();
+    top10AllTime = (json.data?.Page?.media || [])
+      .map((item) => {
+        const mapped = mapAniListMedia(item);
+        mapped.ratingScore = item.averageScore ? (item.averageScore / 10).toFixed(2) : null;
+        return mapped;
+      })
+      .filter((a) => !isBlockedAdultEntry(a))
+      .slice(0, 10);
+    renderTop10Sidebar();
+  } catch (e) {
+    try {
+      const res = await fetch("https://api.jikan.moe/v4/top/anime?sfw=true&limit=12");
+      if (!res.ok) throw new Error("Jikan top " + res.status);
+      const json = await res.json();
+      top10AllTime = (json.data || [])
+        .map((item) => ({
+          id: item.mal_id,
+          title: item.title_english || item.title,
+          seasonLabel: detectSeasonLabel((item.title_english || item.title) + " " + (item.title || ""), [], (item.type || "TV").toUpperCase()),
+          format: (item.type || "TV").toUpperCase(),
+          status: item.airing ? "RELEASING" : "FINISHED",
+          cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+          releaseDate: item.aired?.string ? item.aired.string.split(" to ").at(0) : "Release Date TBA",
+          releaseYear: item.year || null,
+          nextEpisode: null,
+          airingInfo: "",
+          exactAiringMs: null,
+          hasExactDate: Boolean(item.aired?.from),
+          sortTimestamp: item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999,
+          description: item.synopsis || t("no_synopsis"),
+          genres: (item.genres || []).map((g) => g.name),
+          episodesCount: item.episodes || null,
+          studio: (item.studios || []).length > 0 ? item.studios.at(0).name : "Studio TBA",
+          trailerUrl: item.trailer?.url || null,
+          platforms: ["Platform TBA"],
+          ratingScore: item.score ? Number(item.score).toFixed(2) : null
+        }))
+        .filter((a) => !isBlockedAdultEntry(a))
+        .slice(0, 10);
+      renderTop10Sidebar();
+    } catch (_) {}
+  }
 }
 
 async function refreshSavedItemsDates() {
@@ -931,6 +1056,7 @@ function findAnimeById(id) {
   return liveSearchResults.find((a) => a.id === id)
     || animeCache.NOT_YET_RELEASED.find((a) => a.id === id)
     || animeCache.RELEASING.find((a) => a.id === id)
+    || top10AllTime.find((a) => a.id === id)
     || savedItems[id];
 }
 
@@ -1450,6 +1576,7 @@ function initApp() {
   applyTheme(currentTheme);
   applyLanguage(currentLang);
   loadAnime("NOT_YET_RELEASED");
+  loadTop10AllTime();
 }
 
 if (document.readyState === "loading") {
