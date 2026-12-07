@@ -408,6 +408,62 @@ function mapAniListMedia(item) {
   };
 }
 
+function adaptKitsuFallbackItem(item, status) {
+  const startDate = item.startDate || "Release Date TBA";
+  const parsedMs = item.startDate && /^\d{4}-\d{2}-\d{2}$/.test(item.startDate)
+    ? Date.parse(`${item.startDate}T12:00:00Z`)
+    : 9999999999999;
+
+  return {
+    id: item.id,
+    title: item.title || "Untitled",
+    seasonLabel: detectSeasonLabel(item.title || "", [], "TV"),
+    format: "TV",
+    status: status || item.status || "unknown",
+    cover: item.coverImage || "",
+    releaseDate: startDate,
+    releaseYear: item.startDate ? Number(item.startDate.slice(0, 4)) || null : null,
+    nextEpisode: null,
+    airingInfo: item.nextAiringAt
+      ? new Date(item.nextAiringAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      : "",
+    exactAiringMs: item.nextAiringAt || null,
+    hasExactDate: Boolean(item.nextAiringAt || (item.startDate && /^\d{4}-\d{2}-\d{2}$/.test(item.startDate))),
+    sortTimestamp: item.nextAiringAt || parsedMs,
+    description: item.synopsis || t("no_synopsis"),
+    genres: Array.isArray(item.genres) ? item.genres : [],
+    episodesCount: item.episodeCount ?? null,
+    studio: "Studio TBA",
+    trailerUrl: null,
+    platforms: Array.isArray(item.streamingLinks) && item.streamingLinks.length > 0
+      ? item.streamingLinks
+      : ["Platform TBA"]
+  };
+}
+
+async function fetchKitsuFallback(status, page = 1) {
+  if (!window.SimulAlertFallback || typeof window.SimulAlertFallback.fetchAnime !== "function") {
+    throw new Error("Kitsu fallback unavailable");
+  }
+  const limit = 20;
+  const offset = Math.max(0, (Number(page) - 1) * limit);
+  const rawItems = await window.SimulAlertFallback.fetchAnime({
+    status,
+    search: searchQuery,
+    sort: sortBy,
+    limit,
+    offset
+  });
+  const items = rawItems
+    .map((entry) => adaptKitsuFallbackItem(entry, status))
+    .filter((a) => !isBlockedAdultEntry(a));
+
+  return {
+    items,
+    hasNextPage: items.length >= limit
+  };
+}
+
 async function fetchAniList(status, page = 1) {
   const url = "https://graphql.anilist.co";
   const query = `query ($status: MediaStatus, $page: Int) {
@@ -822,8 +878,7 @@ async function loadAnime(status, append = false) {
     loadMoreBtn.textContent = t("loading_more");
   }
 
-  try {
-    const res = await fetchAniList(status, targetPage);
+  const applyFetchedItems = (res) => {
     const existingIds = new Set(animeCache[status].map((x) => x.id));
     const fresh = res.items.filter((x) => !existingIds.has(x.id));
     animeCache[status] = append ? animeCache[status].concat(fresh) : res.items;
@@ -832,19 +887,24 @@ async function loadAnime(status, append = false) {
     updateGenreOptions();
     renderAnime();
     updateLoadMoreButton();
+  };
+
+  try {
+    const res = await fetchAniList(status, targetPage);
+    applyFetchedItems(res);
   } catch (e1) {
     try {
       const res = await fetchJikan(status, targetPage);
-      const existingIds = new Set(animeCache[status].map((x) => x.id));
-      const fresh = res.items.filter((x) => !existingIds.has(x.id));
-      animeCache[status] = append ? animeCache[status].concat(fresh) : res.items;
-      pageState[status] = { page: targetPage, hasNextPage: res.hasNextPage };
-      if (loadingEl) loadingEl.classList.add("hidden");
-      updateGenreOptions();
-      renderAnime();
-      updateLoadMoreButton();
+      applyFetchedItems(res);
     } catch (e2) {
-      if (loadingEl) loadingEl.textContent = t("feed_error", { err1: e1.message, err2: e2.message });
+      try {
+        const res = await fetchKitsuFallback(status, targetPage);
+        applyFetchedItems(res);
+      } catch (e3) {
+        if (loadingEl) {
+          loadingEl.textContent = t("feed_error", { err1: e1.message, err2: `${e2.message} / ${e3.message}` });
+        }
+      }
     }
   }
 }
