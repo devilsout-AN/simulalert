@@ -608,7 +608,7 @@ async function fetchKitsuFallback(status, page = 1) {
 async function fetchAniList(status, page = 1) {
   const url = "https://graphql.anilist.co";
   const query = `query ($status: MediaStatus, $page: Int) {
-    Page(page: $page, perPage: 30) {
+    Page(page: $page, perPage: 50) {
       pageInfo { hasNextPage }
       media(type: ANIME, status: $status, isAdult: false, sort: POPULARITY_DESC) {
         id format status
@@ -646,12 +646,16 @@ async function ensureCompletedFallbackLoaded() {
   if (completedFallbackLoaded) return;
   completedFallbackLoaded = true;
   try {
-    const p1 = await fetchAniList("FINISHED", 1);
-    const p2 = await fetchAniList("FINISHED", 2);
-    const combined = [...(p1.items || []), ...(p2.items || [])];
+    const collected = [];
+    for (let p = 1; p <= 5; p++) {
+      if (p > 1) await sleep(300);
+      const res = await fetchAniList("FINISHED", p);
+      collected.push(...(res.items || []));
+      if (!res.hasNextPage) break;
+    }
     const seen = new Set();
-    animeCache.FINISHED = combined.filter((a) => {
-      if (seen.has(a.id)) return false;
+    animeCache.FINISHED = collected.filter((a) => {
+      if (!a || seen.has(a.id)) return false;
       seen.add(a.id);
       return true;
     });
@@ -1453,10 +1457,23 @@ function closeModal() {
   document.getElementById("anime-modal").classList.add("hidden");
 }
 
+function matchesSelectedPlatform(anime) {
+  if (selectedPlatform === "ALL") return true;
+  const platforms = anime.platforms || [];
+  if (platforms.includes(selectedPlatform)) return true;
+
+  // Match normalized aliases for Hulu, Disney+, and HIDIVE
+  const normalized = platforms.map((p) => {
+    if (p === "Disney Plus") return "Disney Plus";
+    return p;
+  });
+  return normalized.includes(selectedPlatform);
+}
+
 function filterAnimeList(list) {
   return list.filter((a) => {
     if (isBlockedAdultEntry(a)) return false;
-    const matchesPlatform = selectedPlatform === "ALL" || a.platforms.includes(selectedPlatform);
+    const matchesPlatform = matchesSelectedPlatform(a);
     const matchesGenre = selectedGenre === "ALL" || (a.genres || []).includes(selectedGenre);
     const matchesLocalSearch = isLiveSearching || a.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesPlatform && matchesGenre && matchesLocalSearch;
