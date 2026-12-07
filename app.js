@@ -429,7 +429,9 @@ function detectPlatformFromLink(link) {
 
   if (site.includes("crunchyroll") || url.includes("crunchyroll")) return "Crunchyroll";
   if (site.includes("netflix") || url.includes("netflix")) return "Netflix";
-  if (site.includes("disney") || url.includes("disneyplus")) return "Disney Plus";
+  if (site.includes("disney") || site.includes("disneyplus") || site.includes("star+") || url.includes("disneyplus")) return "Disney Plus";
+  if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
+  if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
   if (
     site.includes("max") ||
     site.includes("hbo") ||
@@ -438,8 +440,6 @@ function detectPlatformFromLink(link) {
     url.includes("hbomax") ||
     url.includes("adultswim")
   ) return "Max";
-  if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
-  if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
   if (
     site.includes("amazon") ||
     site.includes("prime") ||
@@ -1341,9 +1341,9 @@ async function autoLoadMoreForActiveFilter(status) {
 
   try {
     let steps = 0;
-    while (steps < 6 && pageState[status]?.hasNextPage) {
+    while (steps < 12 && pageState[status]?.hasNextPage) {
       steps++;
-      await sleep(300);
+      await sleep(250);
       const res = await loadAnime(status, true, true);
       if (!res || res.addedCount === 0) break;
       const matchesNow = filterAnimeList(animeCache[status]);
@@ -1644,7 +1644,7 @@ function renderAnime() {
     filtered.length === 0 &&
     currentTab === "upcoming" &&
     !isLiveSearching &&
-    currentStatus === "RELEASING" &&
+    selectedPlatform !== "ALL" &&
     !isAutoLoadingFilteredPages
   ) {
     if (!completedFallbackLoaded && !completedFallbackLoading) {
