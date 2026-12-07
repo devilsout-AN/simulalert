@@ -401,14 +401,16 @@ body.light-mode .hero-pill {
 
 /* Anime Grid & Cards */
 .anime-grid {
+  --grid-min-card: 210px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-card), 1fr));
   gap: 1.15rem;
 }
 
 @media (max-width: 600px) {
   .anime-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --grid-min-card: 145px;
+    grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-card), 1fr));
     gap: 0.75rem;
   }
 }
