@@ -414,28 +414,27 @@ function buildYoutubeUrl(videoId) {
 
 function detectPlatformFromLink(link) {
   if (!link || link.type === "INFO") return null;
-  const site = (link.site || "").toLowerCase();
-  const url = (link.url || "").toLowerCase();
+  const site = String(link.site || "").toLowerCase();
+  const url = String(link.url || "").toLowerCase();
 
-  if (site.includes("crunchyroll") || url.includes("crunchyroll.com")) return "Crunchyroll";
-  if (site.includes("netflix") || url.includes("netflix.com")) return "Netflix";
-  if (site.includes("disney") || url.includes("disneyplus.com")) return "Disney Plus";
+  if (site.includes("crunchyroll") || url.includes("crunchyroll")) return "Crunchyroll";
+  if (site.includes("netflix") || url.includes("netflix")) return "Netflix";
+  if (site.includes("disney") || url.includes("disneyplus")) return "Disney Plus";
   if (
-    site === "max" ||
     site.includes("max") ||
     site.includes("hbo") ||
     site.includes("adult swim") ||
     url.includes("max.com") ||
-    url.includes("hbomax.com") ||
-    url.includes("adultswim.com")
+    url.includes("hbomax") ||
+    url.includes("adultswim")
   ) return "Max";
-  if (site.includes("hulu") || url.includes("hulu.com")) return "Hulu";
-  if (site.includes("hidive") || url.includes("hidive.com")) return "HIDIVE";
+  if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
+  if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
   if (
     site.includes("amazon") ||
     site.includes("prime") ||
-    url.includes("primevideo.com") ||
-    url.includes("amazon.com")
+    url.includes("primevideo") ||
+    url.includes("amazon")
   ) return "Amazon";
   return null;
 }
@@ -1314,13 +1313,17 @@ async function autoLoadMoreForActiveFilter(status) {
 
   try {
     let steps = 0;
-    while (steps < 3 && pageState[status]?.hasNextPage) {
+    while (steps < 6 && pageState[status]?.hasNextPage) {
       steps++;
-      await sleep(350);
+      await sleep(300);
       const res = await loadAnime(status, true, true);
       if (!res || res.addedCount === 0) break;
       const matchesNow = filterAnimeList(animeCache[status]);
       if (matchesNow.length >= 8) break;
+    }
+
+    if (selectedPlatform !== "ALL" && filterAnimeList(animeCache[status]).length === 0) {
+      await ensureCompletedFallbackLoaded();
     }
   } finally {
     isAutoLoadingFilteredPages = false;
@@ -1597,7 +1600,6 @@ function renderAnime() {
 
   const hasActiveFilter = selectedPlatform !== "ALL" || selectedGenre !== "ALL";
   if (
-    currentTab === "upcoming" &&
     !isLiveSearching &&
     hasActiveFilter &&
     filtered.length < 8 &&
