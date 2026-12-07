@@ -6,6 +6,8 @@ let pageState = {
 };
 let completedFallbackLoaded = false;
 let isCompletedFallbackActive = false;
+let isAutoLoadingFilteredPages = false;
+let autoLoadedPagesForFilter = new Set();
 let top10AllTime = [];
 let liveSearchResults = [];
 let isLiveSearching = false;
@@ -49,7 +51,7 @@ const I18N = {
     search_streaming_btn: "🔍 Search Streaming",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
-    completed_fallback_note: "Showing completed anime because no airing or upcoming titles matched this filter.",
+    completed_fallback_note: "Showing completed anime because no airing titles matched this filter.",
     completed_badge: "✔ Completed",
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
     wishlist_backup_hint: "Back up or restore your saved watchlist:",
@@ -105,7 +107,7 @@ const I18N = {
     search_streaming_btn: "🔍 Buscar Streaming",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
-    completed_fallback_note: "Mostrando animes finalizados porque no hay títulos en emisión o próximos con este filtro.",
+    completed_fallback_note: "Mostrando animes finalizados porque no hay títulos en emisión con este filtro.",
     completed_badge: "✔ Finalizado",
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
     wishlist_backup_hint: "Respalda o restaura tu lista guardada:",
@@ -161,7 +163,7 @@ const I18N = {
     search_streaming_btn: "🔍 配信を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
-    completed_fallback_note: "放送中・放送予定に該当作品がないため、完結済みのアニメを表示しています。",
+    completed_fallback_note: "放送中の該当作品がないため、完結済みのアニメを表示しています。",
     completed_badge: "✔ 完結済み",
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
     wishlist_backup_hint: "ウォッチリストのバックアップ・復元:",
@@ -1136,7 +1138,7 @@ async function loadAnime(status, append = false) {
     updateGenreOptions();
     renderAnime();
     updateLoadMoreButton();
-    return;
+    return { addedCount: 0, hasNextPage: pageState[status].hasNextPage };
   }
 
   const targetPage = append ? pageState[status].page + 1 : 1;
@@ -1161,25 +1163,50 @@ async function loadAnime(status, append = false) {
     updateGenreOptions();
     renderAnime();
     updateLoadMoreButton();
+    return { addedCount: fresh.length, hasNextPage: res.hasNextPage };
   };
 
   try {
     const res = await fetchAniList(status, targetPage);
-    applyFetchedItems(res);
+    return applyFetchedItems(res);
   } catch (e1) {
     try {
       const res = await fetchJikan(status, targetPage);
-      applyFetchedItems(res);
+      return applyFetchedItems(res);
     } catch (e2) {
       try {
         const res = await fetchKitsuFallback(status, targetPage);
-        applyFetchedItems(res);
+        return applyFetchedItems(res);
       } catch (e3) {
         if (loadingEl) {
           loadingEl.textContent = t("feed_error", { err1: e1.message, err2: `${e2.message} / ${e3.message}` });
         }
+        return { addedCount: 0, hasNextPage: false };
       }
     }
+  }
+}
+
+async function autoLoadMoreForActiveFilter(status) {
+  if (isAutoLoadingFilteredPages) return;
+  const filterKey = `${status}:${selectedPlatform}:${selectedGenre}`;
+  if (autoLoadedPagesForFilter.has(filterKey)) return;
+
+  isAutoLoadingFilteredPages = true;
+  autoLoadedPagesForFilter.add(filterKey);
+
+  try {
+    let steps = 0;
+    while (steps < 10 && pageState[status]?.hasNextPage) {
+      steps++;
+      const res = await loadAnime(status, true);
+      if (!res || res.addedCount === 0) break;
+      const matchesNow = filterAnimeList(animeCache[status]);
+      if (matchesNow.length >= 8) break;
+    }
+  } finally {
+    isAutoLoadingFilteredPages = false;
+    renderAnime();
   }
 }
 
@@ -1434,19 +1461,31 @@ function renderAnime() {
 
   let filtered = filterAnimeList(source);
 
-  const hasActiveOrPendingInSearch = isLiveSearching && filtered.some((a) => a.status !== "FINISHED");
-  const shouldTryCompletedFallback = currentTab !== "wishlist" && (
-    (filtered.length === 0 && !isLiveSearching) ||
-    (isLiveSearching && !hasActiveOrPendingInSearch && filtered.length === 0)
-  );
+  const hasActiveFilter = selectedPlatform !== "ALL" || selectedGenre !== "ALL";
+  if (
+    currentTab === "upcoming" &&
+    !isLiveSearching &&
+    hasActiveFilter &&
+    filtered.length < 8 &&
+    pageState[currentStatus]?.hasNextPage &&
+    !isAutoLoadingFilteredPages
+  ) {
+    autoLoadMoreForActiveFilter(currentStatus);
+  }
 
-  if (shouldTryCompletedFallback) {
+  // Only fall back to completed shows when viewing Airing Now (RELEASING) and nothing matched
+  if (
+    filtered.length === 0 &&
+    currentTab === "upcoming" &&
+    !isLiveSearching &&
+    currentStatus === "RELEASING" &&
+    !isAutoLoadingFilteredPages
+  ) {
     if (!completedFallbackLoaded) {
       ensureCompletedFallbackLoaded().then(() => renderAnime());
     }
     const completedPool = (animeCache.FINISHED || [])
-      .concat(top10AllTime.filter((a) => a.status === "FINISHED"))
-      .concat(liveSearchResults.filter((a) => a.status === "FINISHED"));
+      .concat(top10AllTime.filter((a) => a.status === "FINISHED"));
     const seenIds = new Set();
     const uniqueCompleted = completedPool.filter((a) => {
       if (!a || seenIds.has(a.id)) return false;
@@ -1780,6 +1819,7 @@ function initApp() {
       isLiveSearching = false;
       searchQuery = "";
       selectedGenre = "ALL";
+      autoLoadedPagesForFilter.clear();
       const searchEl = document.getElementById("search-input");
       if (searchEl) searchEl.value = "";
       loadAnime(currentStatus);
@@ -1791,6 +1831,7 @@ function initApp() {
       document.querySelectorAll(".filter-chip:not(.news-source-chip)").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
       selectedPlatform = chip.dataset.platform;
+      autoLoadedPagesForFilter.clear();
       renderAnime();
     });
   });
@@ -1807,6 +1848,7 @@ function initApp() {
 
   document.getElementById("genre-select")?.addEventListener("change", (e) => {
     selectedGenre = e.target.value;
+    autoLoadedPagesForFilter.clear();
     renderAnime();
   });
 
