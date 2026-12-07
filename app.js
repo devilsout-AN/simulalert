@@ -422,6 +422,22 @@ function buildYoutubeUrl(videoId) {
   return u.toString();
 }
 
+function extractYoutubeVideoId(urlOrId) {
+  if (!urlOrId) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(urlOrId)) return urlOrId;
+  try {
+    const u = new URL(urlOrId);
+    if (u.hostname.includes("youtu.be")) {
+      return u.pathname.replace("/", "").slice(0, 11) || null;
+    }
+    const v = u.searchParams.get("v");
+    if (v) return v.slice(0, 11);
+    const embedMatch = u.pathname.match(/\/embed\/([a-zA-Z0-9_-]{11})/);
+    if (embedMatch) return embedMatch[1];
+  } catch (_) {}
+  return null;
+}
+
 function detectPlatformFromLink(link) {
   if (!link || link.type === "INFO") return null;
   const site = String(link.site || "").toLowerCase();
@@ -1590,6 +1606,30 @@ function openModal(id) {
 
   const progressBox = buildProgressControls(anime, anime.id);
 
+  const youtubeId = extractYoutubeVideoId(anime.trailerUrl);
+  let trailerWrap = null;
+  if (youtubeId) {
+    trailerWrap = document.createElement("div");
+    trailerWrap.className = "modal-trailer-wrap";
+
+    const tHeader = document.createElement("div");
+    tHeader.className = "modal-trailer-header";
+    tHeader.textContent = t("watch_trailer");
+
+    const frameBox = document.createElement("div");
+    frameBox.className = "modal-trailer-frame";
+
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`;
+    iframe.title = `${anime.title} Trailer`;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.loading = "lazy";
+
+    frameBox.appendChild(iframe);
+    trailerWrap.append(tHeader, frameBox);
+  }
+
   const desc = document.createElement("p"); desc.className = "modal-desc"; desc.textContent = anime.description;
 
   const extraBox = document.createElement("div");
@@ -1636,6 +1676,7 @@ function openModal(id) {
 
   info.append(h2, meta, genres, badges);
   if (progressBox) info.appendChild(progressBox);
+  if (trailerWrap) info.appendChild(trailerWrap);
   info.append(desc, extraBox, actions);
   grid.append(img, info);
   body.appendChild(grid);
@@ -1646,6 +1687,8 @@ function openModal(id) {
 
 function closeModal() {
   document.getElementById("anime-modal").classList.add("hidden");
+  const body = document.getElementById("modal-body");
+  if (body) body.innerHTML = "";
 }
 
 function matchesSelectedPlatform(anime) {
