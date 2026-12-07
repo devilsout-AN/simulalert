@@ -8,6 +8,7 @@ let liveSearchResults = [];
 let isLiveSearching = false;
 let searchDebounce = null;
 let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
+let progressData = JSON.parse(localStorage.getItem("simulalert_progress")) || {};
 let wishlistSynced = false;
 let newsCache = [];
 let newsSourceFilter = "ALL";
@@ -15,6 +16,16 @@ let newsVisibleCount = 12;
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", selectedGenre = "ALL", searchQuery = "", sortBy = "POPULARITY";
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
+
+const PLATFORM_URLS = {
+  "Crunchyroll": "https://www.crunchyroll.com/",
+  "Netflix": "https://www.netflix.com/",
+  "Disney Plus": "https://www.disneyplus.com/",
+  "Amazon": "https://www.primevideo.com/",
+  "Max": "https://www.max.com/",
+  "Hulu": "https://www.hulu.com/",
+  "HIDIVE": "https://www.hidive.com/"
+};
 
 const I18N = {
   en: {
@@ -24,6 +35,8 @@ const I18N = {
     btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search anime titles...",
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
     top_10_title: "🏆 Top 10 of All Time", top_10_sub: "Highest rated anime series & films",
+    offline_banner: "📡 You're offline — showing cached shows, posters & your saved wishlist.",
+    reconnected_banner: "✅ Back online — live feeds & updates restored.",
     loading_msg: "Fetching seasonal simulcasts & posters...", news_title: "Quick Simulcast Updates",
     news_desc: "Live anime announcements, trailers, and streaming license drops.",
     news_all_sources: "All Sources", btn_more_news: "Load More Articles",
@@ -42,6 +55,10 @@ const I18N = {
     season_1: "Season 1", season_n: "Season {n}", final_season: "Final Season", sequel_season: "Sequel Season", movie_label: "🎬 Movie",
     streaming_now: "Streaming Now ({year})", streaming_now_generic: "Streaming Now",
     ep_airing_label: "Ep {ep} • {date}",
+    progress_label: "Watched: {watched}{total}",
+    caught_up_badge: "✔ Caught Up",
+    new_ep_badge: "🆕 New Ep Available",
+    confirmed_date_badge: "📅 Confirmed Date",
     modal_loading_extra: "Loading franchise seasons & latest news...",
     franchise_header: "📺 Franchise History ({count} TV {seasonWord} Tracked)",
     season_singular: "Season", season_plural: "Seasons",
@@ -72,6 +89,8 @@ const I18N = {
     btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar títulos de anime...",
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
     top_10_title: "🏆 Top 10 de Todos los Tiempos", top_10_sub: "Animes mejor calificados de la historia",
+    offline_banner: "📡 Sin conexión — mostrando animes en caché, pósters y tu lista guardada.",
+    reconnected_banner: "✅ Conexión restaurada — feeds en vivo activos.",
     loading_msg: "Cargando estrenos y pósters...", news_title: "Actualizaciones en Vivo",
     news_desc: "Anuncios recientes, tráilers y nuevas licencias de streaming.",
     news_all_sources: "Todas las Fuentes", btn_more_news: "Cargar Más Artículos",
@@ -90,6 +109,10 @@ const I18N = {
     season_1: "Temporada 1", season_n: "Temporada {n}", final_season: "Temporada Final", sequel_season: "Secuela", movie_label: "🎬 Película",
     streaming_now: "Disponible ({year})", streaming_now_generic: "Disponible",
     ep_airing_label: "Ep {ep} • {date}",
+    progress_label: "Vistos: {watched}{total}",
+    caught_up_badge: "✔ Al Día",
+    new_ep_badge: "🆕 Nuevo Ep",
+    confirmed_date_badge: "📅 Fecha Confirmada",
     modal_loading_extra: "Cargando temporadas de la franquicia y noticias...",
     franchise_header: "📺 Historial de Franquicia ({count} {seasonWord} de TV)",
     season_singular: "Temporada", season_plural: "Temporadas",
@@ -120,6 +143,8 @@ const I18N = {
     btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "アニメタイトルを検索...",
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
     top_10_title: "🏆 歴代アニメ評価 TOP10", top_10_sub: "歴代最高評価のアニメ作品",
+    offline_banner: "📡 オフライン中 — キャッシュ済みの作品・ポスター・リストを表示中。",
+    reconnected_banner: "✅ オンラインに復帰しました。",
     loading_msg: "アニメ情報を読み込み中...", news_title: "最新アニメニュース",
     news_desc: "最新のアニメ発表・PV・配信決定情報。",
     news_all_sources: "すべての配信元", btn_more_news: "記事をもっと見る",
@@ -138,6 +163,10 @@ const I18N = {
     season_1: "第1期", season_n: "第{n}期", final_season: "ファイナルシーズン", sequel_season: "続編", movie_label: "🎬 映画",
     streaming_now: "配信中（{year}）", streaming_now_generic: "配信中",
     ep_airing_label: "第{ep}話 • {date}",
+    progress_label: "視聴済み: {watched}{total}",
+    caught_up_badge: "✔ 追いついた",
+    new_ep_badge: "🆕 新着あり",
+    confirmed_date_badge: "📅 配信日確定",
     modal_loading_extra: "シリーズ履歴と最新ニュースを読み込み中...",
     franchise_header: "📺 シリーズ履歴（TVアニメ {count}作品）",
     season_singular: "期", season_plural: "期",
@@ -213,6 +242,87 @@ function formatReleaseDateLabel(releaseDate) {
   return releaseDate.replaceAll("TBA", t("eps_tba"));
 }
 
+function getPlatformDeepLink(platform, title) {
+  if (PLATFORM_URLS[platform]) return PLATFORM_URLS[platform];
+  const u = new URL("https://www.justwatch.com/us/search");
+  u.searchParams.set("q", title || "");
+  return u.toString();
+}
+
+function getWatchedCount(id) {
+  const val = Number(progressData[id] || 0);
+  return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+}
+
+function getLatestReleasedEpisode(anime) {
+  if (anime.status === "RELEASING" && anime.nextEpisode && anime.nextEpisode > 1) {
+    return anime.nextEpisode - 1;
+  }
+  if (anime.status === "FINISHED" && anime.episodesCount) {
+    return anime.episodesCount;
+  }
+  return null;
+}
+
+function isCaughtUp(anime) {
+  const watched = getWatchedCount(anime.id);
+  if (watched <= 0) return false;
+  if (anime.episodesCount && watched >= anime.episodesCount) return true;
+  const latestAired = getLatestReleasedEpisode(anime);
+  if (anime.status === "RELEASING" && latestAired && watched >= latestAired) return true;
+  return false;
+}
+
+function hasNewEpisodeAvailable(anime) {
+  if (anime.status !== "RELEASING") return false;
+  const latestAired = getLatestReleasedEpisode(anime);
+  if (!latestAired) return false;
+  return getWatchedCount(anime.id) < latestAired;
+}
+
+function updateEpisodeProgress(id, delta, modalOpenId = null) {
+  const anime = findAnimeById(id);
+  if (!anime) return;
+  const maxCap = anime.episodesCount || 999;
+  const nextVal = Math.max(0, Math.min(maxCap, getWatchedCount(id) + delta));
+  if (nextVal === 0) {
+    delete progressData[id];
+  } else {
+    progressData[id] = nextVal;
+  }
+  localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
+  renderAnime();
+  if (modalOpenId !== null) openModal(modalOpenId);
+}
+
+function updateOfflineBanner(reconnectedNotice = false) {
+  const banner = document.getElementById("offline-banner");
+  if (!banner) return;
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+
+  if (offline) {
+    banner.classList.remove("hidden", "reconnected");
+    banner.querySelector("span").textContent = t("offline_banner");
+    document.body.classList.add("has-offline-banner");
+  } else if (reconnectedNotice) {
+    banner.classList.remove("hidden");
+    banner.classList.add("reconnected");
+    banner.querySelector("span").textContent = t("reconnected_banner");
+    document.body.classList.add("has-offline-banner");
+    setTimeout(() => {
+      if (navigator.onLine) {
+        banner.classList.add("hidden");
+        banner.classList.remove("reconnected");
+        document.body.classList.remove("has-offline-banner");
+      }
+    }, 3500);
+  } else {
+    banner.classList.add("hidden");
+    banner.classList.remove("reconnected");
+    document.body.classList.remove("has-offline-banner");
+  }
+}
+
 function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("simulalert_lang", lang);
@@ -226,6 +336,7 @@ function applyLanguage(lang) {
   updateGenreOptions();
   renderAnime();
   renderTop10Sidebar();
+  updateOfflineBanner(false);
   if (currentTab === "news" && newsCache.length > 0) renderNewsList(newsCache);
 }
 
@@ -372,6 +483,14 @@ function mapAniListMedia(item) {
     .map(detectPlatformFromLink)
     .filter(Boolean);
 
+  const platformLinks = {};
+  links.forEach((l) => {
+    const p = detectPlatformFromLink(l);
+    if (p && l.url && !platformLinks[p]) {
+      platformLinks[p] = l.url;
+    }
+  });
+
   const y = item.startDate?.year, m = item.startDate?.month, d = item.startDate?.day;
   const dateStr = y ? `${y}-${String(m || "TBA").padStart(2, "0")}-${String(d || "TBA").padStart(2, "0")}` : "Release Date TBA";
   const exactAiringMs = item.nextAiringEpisode?.airingAt ? item.nextAiringEpisode.airingAt * 1000 : null;
@@ -409,7 +528,8 @@ function mapAniListMedia(item) {
     episodesCount: item.episodes || null,
     studio: studioNodes.length > 0 ? studioNodes.at(0).name : "Studio TBA",
     trailerUrl,
-    platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"]
+    platforms: platforms.length > 0 ? Array.from(new Set(platforms)) : ["Platform TBA"],
+    platformLinks
   };
 }
 
@@ -442,7 +562,8 @@ function adaptKitsuFallbackItem(item, status) {
     trailerUrl: null,
     platforms: Array.isArray(item.streamingLinks) && item.streamingLinks.length > 0
       ? item.streamingLinks
-      : ["Platform TBA"]
+      : ["Platform TBA"],
+    platformLinks: {}
   };
 }
 
@@ -617,6 +738,7 @@ async function loadTop10AllTime() {
           studio: (item.studios || []).length > 0 ? item.studios.at(0).name : "Studio TBA",
           trailerUrl: item.trailer?.url || null,
           platforms: ["Platform TBA"],
+          platformLinks: {},
           ratingScore: item.score ? Number(item.score).toFixed(2) : null
         }))
         .filter((a) => !isBlockedAdultEntry(a))
@@ -894,6 +1016,12 @@ async function fetchJikan(status, page = 1) {
         .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
         .filter(Boolean);
 
+      const platformLinks = {};
+      (item.streaming || []).forEach((s) => {
+        const p = detectPlatformFromLink({ site: s.name, url: s.url });
+        if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
+      });
+
       const dateStr = item.aired?.string && item.aired.string !== "Not available"
         ? item.aired.string.split(" to ").at(0)
         : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
@@ -922,7 +1050,8 @@ async function fetchJikan(status, page = 1) {
         episodesCount: item.episodes || null,
         studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
         trailerUrl: item.trailer?.url || null,
-        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"]
+        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"],
+        platformLinks
       };
     })
     .filter((a) => !isBlockedAdultEntry(a));
@@ -1052,6 +1181,19 @@ function formatPlatformLabel(platform) {
   return platform;
 }
 
+function buildPlatformBadgeEl(platform, animeTitle, platformLinks = {}) {
+  const href = platformLinks[platform] || getPlatformDeepLink(platform, animeTitle);
+  const a = document.createElement("a");
+  a.className = getBadgeClass(platform);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.title = `${t("watch_on_label")} ${formatPlatformLabel(platform)}`;
+  a.textContent = `${formatPlatformLabel(platform)} ↗`;
+  a.addEventListener("click", (e) => e.stopPropagation());
+  return a;
+}
+
 function findAnimeById(id) {
   return liveSearchResults.find((a) => a.id === id)
     || animeCache.NOT_YET_RELEASED.find((a) => a.id === id)
@@ -1074,6 +1216,72 @@ function toggleWishlist(id) {
   renderAnime();
 }
 
+function buildProgressControls(anime, modalOpenId = null) {
+  if (anime.format === "MOVIE" || anime.status === "NOT_YET_RELEASED") return null;
+
+  const watched = getWatchedCount(anime.id);
+  const totalPart = anime.episodesCount ? ` / ${anime.episodesCount}` : "";
+  const wrap = document.createElement("div");
+  wrap.className = modalOpenId !== null ? "modal-progress-box" : "progress-bar-box";
+
+  const lbl = document.createElement("span");
+  lbl.className = "progress-label";
+  lbl.textContent = t("progress_label", { watched, total: totalPart });
+
+  const btns = document.createElement("div");
+  btns.className = "progress-btns";
+
+  const minusBtn = document.createElement("button");
+  minusBtn.type = "button";
+  minusBtn.className = "prog-step-btn";
+  minusBtn.textContent = "-1";
+  minusBtn.disabled = watched <= 0;
+  minusBtn.onclick = (e) => {
+    e.stopPropagation();
+    updateEpisodeProgress(anime.id, -1, modalOpenId);
+  };
+
+  const plusBtn = document.createElement("button");
+  plusBtn.type = "button";
+  plusBtn.className = "prog-step-btn";
+  plusBtn.textContent = "+1 Ep";
+  plusBtn.disabled = Boolean(anime.episodesCount && watched >= anime.episodesCount);
+  plusBtn.onclick = (e) => {
+    e.stopPropagation();
+    updateEpisodeProgress(anime.id, 1, modalOpenId);
+  };
+
+  btns.append(minusBtn, plusBtn);
+  wrap.append(lbl, btns);
+  return wrap;
+}
+
+function buildAlertStatusRow(anime, isSaved) {
+  const row = document.createElement("div");
+  row.className = "alert-pill-row";
+
+  if (hasNewEpisodeAvailable(anime)) {
+    const pill = document.createElement("span");
+    pill.className = "alert-status-pill alert-pill-new";
+    pill.textContent = t("new_ep_badge");
+    row.appendChild(pill);
+  } else if (isCaughtUp(anime)) {
+    const pill = document.createElement("span");
+    pill.className = "alert-status-pill alert-pill-caughtup";
+    pill.textContent = t("caught_up_badge");
+    row.appendChild(pill);
+  }
+
+  if (isSaved && hasConfirmedReleaseDate(anime) && anime.status !== "FINISHED") {
+    const datePill = document.createElement("span");
+    datePill.className = "alert-status-pill alert-pill-date";
+    datePill.textContent = t("confirmed_date_badge");
+    row.appendChild(datePill);
+  }
+
+  return row;
+}
+
 function openModal(id) {
   const anime = findAnimeById(id);
   if (!anime) return;
@@ -1092,6 +1300,12 @@ function openModal(id) {
   const meta = document.createElement("div"); meta.className = "modal-meta";
   meta.textContent = `${formatSeasonLabel(anime.seasonLabel)} • ${t("studio_label")}: ${formatStudioLabel(anime.studio)} • ${formatEpisodesLabel(anime.format, anime.episodesCount)} • ${dateOrAirText}${countdown ? ` (${countdown})` : ""}`;
 
+  const alertRow = buildAlertStatusRow(anime, isSaved);
+  if (alertRow.children.length > 0) {
+    alertRow.style.marginBottom = "0.65rem";
+    info.appendChild(alertRow);
+  }
+
   const genres = document.createElement("div"); genres.className = "genre-list";
   anime.genres.forEach((g) => {
     const s = document.createElement("span");
@@ -1102,11 +1316,17 @@ function openModal(id) {
 
   const badges = document.createElement("div"); badges.className = "badges"; badges.style.marginBottom = "0.9rem";
   anime.platforms.forEach((p) => {
-    const b = document.createElement("span");
-    b.className = getBadgeClass(p);
-    b.textContent = formatPlatformLabel(p);
-    badges.appendChild(b);
+    if (p === "Platform TBA") {
+      const b = document.createElement("span");
+      b.className = getBadgeClass(p);
+      b.textContent = formatPlatformLabel(p);
+      badges.appendChild(b);
+    } else {
+      badges.appendChild(buildPlatformBadgeEl(p, anime.title, anime.platformLinks));
+    }
   });
+
+  const progressBox = buildProgressControls(anime, anime.id);
 
   const desc = document.createElement("p"); desc.className = "modal-desc"; desc.textContent = anime.description;
 
@@ -1152,7 +1372,9 @@ function openModal(id) {
     actions.appendChild(searchA);
   }
 
-  info.append(h2, meta, genres, badges, desc, extraBox, actions);
+  info.append(h2, meta, genres, badges);
+  if (progressBox) info.appendChild(progressBox);
+  info.append(desc, extraBox, actions);
   grid.append(img, info);
   body.appendChild(grid);
   document.getElementById("anime-modal").classList.remove("hidden");
@@ -1217,12 +1439,19 @@ function renderAnime() {
       ? (anime.status === "FINISHED" ? airBadge : `${t("next_ep")}: ${airBadge}`)
       : `${t("premiere")}: ${formatReleaseDateLabel(anime.releaseDate)}`;
 
+    const alertRow = buildAlertStatusRow(anime, isSaved);
+    const progressBox = buildProgressControls(anime, null);
+
     const badges = document.createElement("div"); badges.className = "badges";
     anime.platforms.forEach((p) => {
-      const b = document.createElement("span");
-      b.className = getBadgeClass(p);
-      b.textContent = formatPlatformLabel(p);
-      badges.appendChild(b);
+      if (p === "Platform TBA") {
+        const b = document.createElement("span");
+        b.className = getBadgeClass(p);
+        b.textContent = formatPlatformLabel(p);
+        badges.appendChild(b);
+      } else {
+        badges.appendChild(buildPlatformBadgeEl(p, anime.title, anime.platformLinks));
+      }
     });
 
     const cardActions = document.createElement("div"); cardActions.className = "card-actions";
@@ -1243,7 +1472,10 @@ function renderAnime() {
       cardActions.appendChild(calIconBtn);
     }
 
-    body.append(title, meta, badges, cardActions);
+    body.append(title, meta);
+    if (alertRow.children.length > 0) body.appendChild(alertRow);
+    if (progressBox) body.appendChild(progressBox);
+    body.append(badges, cardActions);
     card.append(wrap, body);
     grid.appendChild(card);
   });
@@ -1402,7 +1634,8 @@ function exportWishlist() {
   const payload = {
     app: "SimulAlert",
     exportedAt: new Date().toISOString(),
-    items: savedItems
+    items: savedItems,
+    progress: progressData
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -1430,6 +1663,10 @@ function importWishlistFile(file) {
           added++;
         }
       });
+      if (parsed.progress && typeof parsed.progress === "object") {
+        progressData = { ...progressData, ...parsed.progress };
+        localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
+      }
       localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
       const countEl = document.getElementById("wishlist-count");
       if (countEl) countEl.textContent = Object.keys(savedItems).length;
@@ -1567,6 +1804,13 @@ function initApp() {
     langSelectEl.addEventListener("change", (e) => applyLanguage(e.target.value));
   }
 
+  window.addEventListener("offline", () => updateOfflineBanner(false));
+  window.addEventListener("online", () => {
+    updateOfflineBanner(true);
+    if (animeCache[currentStatus]?.length === 0) loadAnime(currentStatus);
+    if (top10AllTime.length === 0) loadTop10AllTime();
+  });
+
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js");
   }
@@ -1575,6 +1819,7 @@ function initApp() {
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
   applyTheme(currentTheme);
   applyLanguage(currentLang);
+  updateOfflineBanner(false);
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
 }
