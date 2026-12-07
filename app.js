@@ -5,6 +5,7 @@ let pageState = {
   FINISHED: { page: 1, hasNextPage: true }
 };
 let completedFallbackLoaded = false;
+let completedFallbackLoading = false;
 let isCompletedFallbackActive = false;
 let isAutoLoadingFilteredPages = false;
 let autoLoadedPagesForFilter = new Set();
@@ -12,8 +13,8 @@ let top10AllTime = [];
 let liveSearchResults = [];
 let isLiveSearching = false;
 let searchDebounce = null;
-let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
-let progressData = JSON.parse(localStorage.getItem("simulalert_progress")) || {};
+let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items") || "{}");
+let progressData = JSON.parse(localStorage.getItem("simulalert_progress") || "{}");
 let wishlistSynced = false;
 let newsCache = [];
 let newsSourceFilter = "ALL";
@@ -51,10 +52,13 @@ const I18N = {
     search_streaming_btn: "🔍 Search Streaming",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
+    search_filter_narrowed: "No search matches for this platform/genre filter. Clear platform/genre to see all search results.",
     completed_fallback_note: "Showing completed anime because no airing titles matched this filter.",
     completed_badge: "✔ Completed",
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
     wishlist_backup_hint: "Back up or restore your saved watchlist:",
+    import_success: "Imported {count} anime into your wishlist!",
+    import_error: "Could not import wishlist JSON. Please check the file format.",
     btn_export: "⬇ Export JSON", btn_import: "⬆ Import JSON",
     countdown_in: "In", countdown_today: "Drops today!",
     release_tba: "Release Date TBA", studio_label: "Studio", studio_tba: "Studio TBA",
@@ -107,10 +111,13 @@ const I18N = {
     search_streaming_btn: "🔍 Buscar Streaming",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
+    search_filter_narrowed: "Sin resultados para este filtro de plataforma/género. Quita el filtro para ver toda la búsqueda.",
     completed_fallback_note: "Mostrando animes finalizados porque no hay títulos en emisión con este filtro.",
     completed_badge: "✔ Finalizado",
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
     wishlist_backup_hint: "Respalda o restaura tu lista guardada:",
+    import_success: "¡Se importaron {count} animes a tu lista!",
+    import_error: "No se pudo importar el JSON. Revisa el formato del archivo.",
     btn_export: "⬇ Exportar JSON", btn_import: "⬆ Importar JSON",
     countdown_in: "En", countdown_today: "¡Estrena hoy!",
     release_tba: "Fecha por confirmar", studio_label: "Estudio", studio_tba: "Estudio por confirmar",
@@ -163,10 +170,13 @@ const I18N = {
     search_streaming_btn: "🔍 配信を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
+    search_filter_narrowed: "この配信サイト・ジャンル条件に合う検索結果がありません。条件を解除して全検索結果をご確認ください。",
     completed_fallback_note: "放送中の該当作品がないため、完結済みのアニメを表示しています。",
     completed_badge: "✔ 完結済み",
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
     wishlist_backup_hint: "ウォッチリストのバックアップ・復元:",
+    import_success: "{count}件のアニメをリストに読み込みました！",
+    import_error: "JSONを読み込めませんでした。ファイル形式を確認してください。",
     btn_export: "⬇ JSON出力", btn_import: "⬆ JSON読込",
     countdown_in: "あと", countdown_today: "本日配信！",
     release_tba: "放送時期未定", studio_label: "制作", studio_tba: "制作未定",
@@ -493,7 +503,7 @@ function downloadICS(anime) {
     "VERSION:2.0",
     "PRODID:-//SimulAlert//Anime Release Tracker//EN",
     "BEGIN:VEVENT",
-    `UID:simulalert-${anime.id}-${startMs}@simulalert.vercel.app`,
+    `UID:simulalert-${anime.id}-${startMs}@simulalert.app`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
@@ -535,7 +545,7 @@ function mapAniListMedia(item, forcedStatus = null) {
   const resolvedStatus = forcedStatus || item.status || "NOT_YET_RELEASED";
 
   let airingInfo = "";
-  if (resolvedStatus === "RELEASING" && item.nextAiringEpisode) {
+  if (resolvedStatus === "RELEASING" && item.nextAiringEpisode && exactAiringMs) {
     const epDate = new Date(exactAiringMs);
     airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
   } else if (resolvedStatus === "FINISHED") {
@@ -726,8 +736,8 @@ async function fetchJikanFinished(page = 1) {
 }
 
 async function ensureCompletedFallbackLoaded() {
-  if (completedFallbackLoaded) return;
-  completedFallbackLoaded = true;
+  if (completedFallbackLoaded || completedFallbackLoading) return;
+  completedFallbackLoading = true;
   const collected = [];
 
   try {
@@ -760,6 +770,9 @@ async function ensureCompletedFallbackLoaded() {
     seen.add(a.id);
     return true;
   });
+
+  completedFallbackLoaded = true;
+  completedFallbackLoading = false;
 }
 
 function renderTop10Sidebar() {
@@ -935,7 +948,7 @@ async function searchAniListGlobal(term) {
   try {
     const url = "https://graphql.anilist.co";
     const query = `query ($search: String) {
-      Page(page: 1, perPage: 20) {
+      Page(page: 1, perPage: 25) {
         media(type: ANIME, search: $search, format_in: [TV, MOVIE], isAdult: false, sort: SEARCH_MATCH) {
           id format status
           title { english romaji }
@@ -967,7 +980,9 @@ async function searchAniListGlobal(term) {
   } catch (e) {
     if (loadingEl) loadingEl.textContent = t("search_failed");
   } finally {
-    if (loadingEl) loadingEl.classList.add("hidden");
+    if (loadingEl && !loadingEl.textContent.includes(t("search_failed"))) {
+      loadingEl.classList.add("hidden");
+    }
   }
 }
 
@@ -1133,7 +1148,15 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 }
 
 async function fetchJikan(status, page = 1) {
-  const endpoint = status === "RELEASING" ? `/v4/seasons/now?page=${page}` : `/v4/seasons/upcoming?page=${page}`;
+  let endpoint;
+  if (status === "RELEASING") {
+    endpoint = `/v4/seasons/now?page=${page}`;
+  } else if (status === "FINISHED") {
+    endpoint = `/v4/anime?status=complete&sfw=true&order_by=popularity&sort=asc&page=${page}`;
+  } else {
+    endpoint = `/v4/seasons/upcoming?page=${page}`;
+  }
+
   const res = await fetchWithTimeout(`https://api.jikan.moe${endpoint}`, {}, 8000);
   if (!res.ok) throw new Error("Jikan " + res.status);
   const json = await res.json();
@@ -1152,9 +1175,10 @@ async function fetchJikan(status, page = 1) {
         if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
       });
 
+      const yr = item.year || (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
       const dateStr = item.aired?.string && item.aired.string !== "Not available"
         ? item.aired.string.split(" to ").at(0)
-        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
+        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : (yr ? `${yr}` : "Release Date TBA"));
       const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
       const studios = item.studios || [];
       const displayTitle = item.title_english || item.title;
@@ -1169,9 +1193,9 @@ async function fetchJikan(status, page = 1) {
         status,
         cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
         releaseDate: dateStr,
-        releaseYear: item.year || null,
+        releaseYear: yr || null,
         nextEpisode: null,
-        airingInfo: "",
+        airingInfo: status === "FINISHED" ? `Streaming Now (${yr || "Released"})` : "",
         exactAiringMs: null,
         hasExactDate: Boolean(item.aired?.from),
         sortTimestamp,
@@ -1244,7 +1268,7 @@ async function loadAnime(status, append = false, silent = false) {
   const loadingEl = document.getElementById("loading");
   const loadMoreBtn = document.getElementById("load-more-btn");
 
-  if (!append && animeCache[status].length > 0) {
+  if (!append && animeCache[status]?.length > 0) {
     if (loadingEl) loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
@@ -1297,18 +1321,22 @@ async function loadAnime(status, append = false, silent = false) {
     }
     return { addedCount: 0, hasNextPage: false };
   } finally {
-    if (!silent && loadingEl && !loadingEl.textContent.includes("error")) {
+    if (loadMoreBtn) {
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = t("btn_load_more");
+    }
+    if (!silent && loadingEl && !loadingEl.textContent.includes(t("feed_error", { err1: "Feed", err2: "" }).slice(0, 10))) {
       loadingEl.classList.add("hidden");
     }
   }
 }
 
 async function autoLoadMoreForActiveFilter(status) {
-  if (isAutoLoadingFilteredPages) return;
   const filterKey = `${status}:${selectedPlatform}:${selectedGenre}`;
-  if (autoLoadedPagesForFilter.has(filterKey)) return;
-
-  isAutoLoadingFilteredPages = true;
+  if (autoLoadedPagesForFilter.has(filterKey)) {
+    isAutoLoadingFilteredPages = false;
+    return;
+  }
   autoLoadedPagesForFilter.add(filterKey);
 
   try {
@@ -1577,11 +1605,12 @@ function matchesSelectedPlatform(anime) {
 }
 
 function filterAnimeList(list) {
+  const q = searchQuery.toLowerCase();
   return list.filter((a) => {
     if (isBlockedAdultEntry(a)) return false;
     const matchesPlatform = matchesSelectedPlatform(a);
     const matchesGenre = selectedGenre === "ALL" || (a.genres || []).includes(selectedGenre);
-    const matchesLocalSearch = isLiveSearching || a.title.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesLocalSearch = isLiveSearching || !q || a.title.toLowerCase().includes(q);
     return matchesPlatform && matchesGenre && matchesLocalSearch;
   });
 }
@@ -1592,7 +1621,7 @@ function renderAnime() {
   grid.innerHTML = "";
   isCompletedFallbackActive = false;
 
-  let source = animeCache[currentStatus];
+  let source = animeCache[currentStatus] || [];
   if (currentTab === "wishlist") source = Object.values(savedItems);
   else if (isLiveSearching) source = liveSearchResults;
 
@@ -1600,12 +1629,14 @@ function renderAnime() {
 
   const hasActiveFilter = selectedPlatform !== "ALL" || selectedGenre !== "ALL";
   if (
+    currentTab === "upcoming" &&
     !isLiveSearching &&
     hasActiveFilter &&
     filtered.length < 8 &&
     pageState[currentStatus]?.hasNextPage &&
     !isAutoLoadingFilteredPages
   ) {
+    isAutoLoadingFilteredPages = true;
     autoLoadMoreForActiveFilter(currentStatus);
   }
 
@@ -1616,7 +1647,7 @@ function renderAnime() {
     currentStatus === "RELEASING" &&
     !isAutoLoadingFilteredPages
   ) {
-    if (!completedFallbackLoaded) {
+    if (!completedFallbackLoaded && !completedFallbackLoading) {
       ensureCompletedFallbackLoaded().then(() => renderAnime());
     }
     const completedPool = (animeCache.FINISHED || [])
@@ -1647,7 +1678,13 @@ function renderAnime() {
   if (filtered.length === 0) {
     const msg = document.createElement("p");
     msg.className = "status-msg";
-    msg.textContent = currentTab === "wishlist" && Object.keys(savedItems).length === 0 ? t("empty_wish") : t("no_match");
+    if (currentTab === "wishlist" && Object.keys(savedItems).length === 0) {
+      msg.textContent = t("empty_wish");
+    } else if (isLiveSearching && liveSearchResults.length > 0 && hasActiveFilter) {
+      msg.textContent = t("search_filter_narrowed");
+    } else {
+      msg.textContent = t("no_match");
+    }
     grid.appendChild(msg);
     updateLoadMoreButton();
     return;
@@ -1869,6 +1906,14 @@ function renderNewsList(articles) {
   }
 }
 
+function setWishlistStatusMessage(text, type = "") {
+  const el = document.getElementById("wishlist-status-msg");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove("status-ok", "status-err");
+  if (type) el.classList.add(type);
+}
+
 function exportWishlist() {
   const payload = {
     app: "SimulAlert",
@@ -1893,8 +1938,10 @@ function importWishlistFile(file) {
   reader.onload = (ev) => {
     try {
       const parsed = JSON.parse(ev.target.result);
-      const incoming = parsed.items && typeof parsed.items === "object" ? parsed.items : parsed;
-      if (!incoming || typeof incoming !== "object") throw new Error("Invalid format");
+      const incoming = parsed?.items && typeof parsed.items === "object" ? parsed.items : parsed;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+        throw new Error("Invalid format");
+      }
       let added = 0;
       Object.entries(incoming).forEach(([id, entry]) => {
         if (entry && entry.id && entry.title) {
@@ -1902,7 +1949,7 @@ function importWishlistFile(file) {
           added++;
         }
       });
-      if (parsed.progress && typeof parsed.progress === "object") {
+      if (parsed.progress && typeof parsed.progress === "object" && !Array.isArray(parsed.progress)) {
         progressData = { ...progressData, ...parsed.progress };
         localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
       }
@@ -1913,9 +1960,9 @@ function importWishlistFile(file) {
       refreshSavedItemsDates();
       updateGenreOptions();
       renderAnime();
-      alert(`Imported ${added} anime into your wishlist!`);
+      setWishlistStatusMessage(t("import_success", { count: added }), "status-ok");
     } catch (err) {
-      alert("Could not import wishlist JSON. Please check the file format.");
+      setWishlistStatusMessage(t("import_error"), "status-err");
     }
   };
   reader.readAsText(file);
@@ -1939,7 +1986,10 @@ function initApp() {
       if (isNews) {
         fetchLiveNews();
       } else {
-        if (isWishlist) refreshSavedItemsDates();
+        if (isWishlist) {
+          setWishlistStatusMessage(t("wishlist_backup_hint"));
+          refreshSavedItemsDates();
+        }
         updateGenreOptions();
         renderAnime();
       }
