@@ -2071,74 +2071,65 @@ function importWishlistFile(file) {
   reader.readAsText(file);
 }
 
-function initGridPinchZoom() {
-  const grid = document.getElementById("anime-grid");
-  if (!grid) return;
+function initGridLayoutPicker() {
+  const grid = document.querySelector("#anime-view .anime-grid");
+  const btn = document.getElementById("grid-layout-btn");
+  const menu = document.getElementById("grid-layout-menu");
+  if (!grid || !btn || !menu) return;
 
-  const MIN_CARD = 110;
-  const MAX_CARD = 280;
-  const STORAGE_KEY = "simulalert_grid_card_min";
+  const STORAGE_KEY = "simulalert_grid_layout_mode";
+  const validModes = new Set(["auto", "2", "3", "4", "5", "compact"]);
+  const optionButtons = Array.from(menu.querySelectorAll(".grid-option-btn"));
 
-  const saved = Number(localStorage.getItem(STORAGE_KEY));
-  if (Number.isFinite(saved) && saved >= MIN_CARD && saved <= MAX_CARD) {
-    grid.style.setProperty("--grid-min-card", `${saved}px`);
+  function applyGridMode(mode) {
+    const safeMode = validModes.has(mode) ? mode : "auto";
+    localStorage.setItem(STORAGE_KEY, safeMode);
+
+    if (safeMode === "auto") {
+      grid.removeAttribute("data-cols");
+      btn.classList.remove("has-custom-grid");
+    } else {
+      grid.setAttribute("data-cols", safeMode);
+      btn.classList.add("has-custom-grid");
+    }
+
+    optionButtons.forEach((opt) => {
+      opt.classList.toggle("active", opt.dataset.gridCols === safeMode);
+    });
   }
 
-  let initialPinchDist = null;
-  let initialCardWidth = null;
-
-  function getTouchDistance(touches) {
-    const dx = touches[0].clientX - touches[1].clientX;
-    const dy = touches[0].clientY - touches[1].clientY;
-    return Math.hypot(dx, dy);
+  function setMenuOpen(open) {
+    menu.classList.toggle("hidden", !open);
+    btn.setAttribute("aria-expanded", String(open));
   }
 
-  function getCurrentCardWidth() {
-    const raw = grid.style.getPropertyValue("--grid-min-card") || getComputedStyle(grid).getPropertyValue("--grid-min-card");
-    const parsed = parseFloat(raw);
-    if (Number.isFinite(parsed)) return parsed;
-    return window.innerWidth <= 600 ? 145 : 210;
-  }
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = !menu.classList.contains("hidden");
+    setMenuOpen(!isOpen);
+  });
 
-  grid.addEventListener(
-    "touchstart",
-    (e) => {
-      if (e.touches.length === 2) {
-        initialPinchDist = getTouchDistance(e.touches);
-        initialCardWidth = getCurrentCardWidth();
-      }
-    },
-    { passive: true }
-  );
+  optionButtons.forEach((opt) => {
+    opt.addEventListener("click", (e) => {
+      e.stopPropagation();
+      applyGridMode(opt.dataset.gridCols);
+      setMenuOpen(false);
+    });
+  });
 
-  grid.addEventListener(
-    "touchmove",
-    (e) => {
-      if (e.touches.length === 2 && initialPinchDist && initialCardWidth) {
-        e.preventDefault();
-        const currentDist = getTouchDistance(e.touches);
-        if (currentDist <= 0) return;
+  document.addEventListener("click", (e) => {
+    if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) {
+      setMenuOpen(false);
+    }
+  });
 
-        const scale = initialPinchDist / currentDist;
-        const nextWidth = Math.round(Math.min(MAX_CARD, Math.max(MIN_CARD, initialCardWidth * scale)));
-        grid.style.setProperty("--grid-min-card", `${nextWidth}px`);
-      }
-    },
-    { passive: false }
-  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !menu.classList.contains("hidden")) {
+      setMenuOpen(false);
+    }
+  });
 
-  grid.addEventListener(
-    "touchend",
-    (e) => {
-      if (e.touches.length < 2 && initialPinchDist) {
-        const finalWidth = getCurrentCardWidth();
-        localStorage.setItem(STORAGE_KEY, String(finalWidth));
-        initialPinchDist = null;
-        initialCardWidth = null;
-      }
-    },
-    { passive: true }
-  );
+  applyGridMode(localStorage.getItem(STORAGE_KEY) || "auto");
 }
 
 function initApp() {
@@ -2155,6 +2146,11 @@ function initApp() {
       document.getElementById("news-view")?.classList.toggle("hidden", !isNews);
       document.getElementById("season-toggle")?.classList.toggle("hidden", isNews || isWishlist);
       document.getElementById("wishlist-toolbar")?.classList.toggle("hidden", !isWishlist);
+      document.getElementById("grid-picker-wrap")?.classList.toggle("hidden", isNews);
+      if (isNews) {
+        document.getElementById("grid-layout-menu")?.classList.add("hidden");
+        document.getElementById("grid-layout-btn")?.setAttribute("aria-expanded", "false");
+      }
 
       if (isNews) {
         fetchLiveNews();
@@ -2287,7 +2283,7 @@ function initApp() {
   updateOfflineBanner(false);
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
-  initGridPinchZoom();
+  initGridLayoutPicker();
 }
 
 if (document.readyState === "loading") {
