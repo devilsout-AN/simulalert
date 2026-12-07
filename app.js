@@ -221,6 +221,16 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function isBlockedAdultEntry(itemOrAnime) {
   if (!itemOrAnime) return false;
   const genres = itemOrAnime.genres || [];
@@ -598,7 +608,7 @@ async function fetchKitsuFallback(status, page = 1) {
     limit,
     offset
   });
-  const items = rawItems
+  const items = (Array.isArray(rawItems) ? rawItems : [])
     .map((entry) => adaptKitsuFallbackItem(entry, status))
     .filter((a) => !isBlockedAdultEntry(a));
 
@@ -611,7 +621,7 @@ async function fetchKitsuFallback(status, page = 1) {
 async function fetchAniList(status, page = 1) {
   const url = "https://graphql.anilist.co";
   const query = `query ($status: MediaStatus, $page: Int) {
-    Page(page: $page, perPage: 50) {
+    Page(page: $page, perPage: 30) {
       pageInfo { hasNextPage }
       media(type: ANIME, status: $status, isAdult: false, sort: POPULARITY_DESC) {
         id format status
@@ -628,25 +638,25 @@ async function fetchAniList(status, page = 1) {
       }
     }
   }`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({ query, variables: { status, page } })
-  });
+  }, 8000);
   if (!res.ok) throw new Error("AniList " + res.status);
   const json = await res.json();
-  const items = json.data.Page.media
+  const items = (json.data?.Page?.media || [])
     .map((m) => mapAniListMedia(m, status))
     .filter((a) => !isBlockedAdultEntry(a));
 
   return {
     items,
-    hasNextPage: Boolean(json.data.Page.pageInfo?.hasNextPage)
+    hasNextPage: Boolean(json.data?.Page?.pageInfo?.hasNextPage)
   };
 }
 
 async function fetchJikanFinished(page = 1) {
-  const res = await fetch(`https://api.jikan.moe/v4/anime?status=complete&sfw=true&order_by=popularity&sort=asc&page=${page}`);
+  const res = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?status=complete&sfw=true&order_by=popularity&sort=asc&page=${page}`, {}, 8000);
   if (!res.ok) throw new Error("Jikan complete " + res.status);
   const json = await res.json();
 
@@ -709,7 +719,7 @@ async function ensureCompletedFallbackLoaded() {
   const collected = [];
 
   try {
-    for (let p = 1; p <= 6; p++) {
+    for (let p = 1; p <= 4; p++) {
       if (p > 1) await sleep(300);
       const res = await fetchAniList("FINISHED", p);
       collected.push(...(res.items || []));
@@ -718,7 +728,7 @@ async function ensureCompletedFallbackLoaded() {
   } catch (_) {}
 
   try {
-    for (let p = 1; p <= 3; p++) {
+    for (let p = 1; p <= 2; p++) {
       await sleep(350);
       const jRes = await fetchJikanFinished(p);
       collected.push(...(jRes.items || []));
@@ -809,11 +819,11 @@ async function loadTop10AllTime() {
         }
       }
     }`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query })
-    });
+    }, 8000);
     if (!res.ok) throw new Error("AniList top score " + res.status);
     const json = await res.json();
     top10AllTime = (json.data?.Page?.media || [])
@@ -827,7 +837,7 @@ async function loadTop10AllTime() {
     renderTop10Sidebar();
   } catch (e) {
     try {
-      const res = await fetch("https://api.jikan.moe/v4/top/anime?sfw=true&limit=12");
+      const res = await fetchWithTimeout("https://api.jikan.moe/v4/top/anime?sfw=true&limit=12", {}, 8000);
       if (!res.ok) throw new Error("Jikan top " + res.status);
       const json = await res.json();
       top10AllTime = (json.data || [])
@@ -884,11 +894,11 @@ async function refreshSavedItemsDates() {
         }
       }
     }`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query, variables: { ids } })
-    });
+    }, 8000);
     if (!res.ok) return;
     const json = await res.json();
     const updated = (json.data?.Page?.media || [])
@@ -929,11 +939,11 @@ async function searchAniListGlobal(term) {
         }
       }
     }`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query, variables: { search: term } })
-    });
+    }, 8000);
     if (!res.ok) throw new Error("Search " + res.status);
     const json = await res.json();
     liveSearchResults = (json.data?.Page?.media || [])
@@ -982,11 +992,11 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
       }
     }`;
 
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query, variables: { id } })
-    });
+    }, 8000);
     if (!res.ok) throw new Error("AniList relations " + res.status);
 
     const json = await res.json();
@@ -1112,7 +1122,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 
 async function fetchJikan(status, page = 1) {
   const endpoint = status === "RELEASING" ? `/v4/seasons/now?page=${page}` : `/v4/seasons/upcoming?page=${page}`;
-  const res = await fetch(`https://api.jikan.moe${endpoint}`);
+  const res = await fetchWithTimeout(`https://api.jikan.moe${endpoint}`, {}, 8000);
   if (!res.ok) throw new Error("Jikan " + res.status);
   const json = await res.json();
   const map = new Map();
@@ -1247,13 +1257,14 @@ async function loadAnime(status, append = false, silent = false) {
 
   const applyFetchedItems = (res) => {
     const existingIds = new Set(animeCache[status].map((x) => x.id));
-    const fresh = res.items.filter((x) => !existingIds.has(x.id));
-    animeCache[status] = append ? animeCache[status].concat(fresh) : res.items;
-    pageState[status] = { page: targetPage, hasNextPage: res.hasNextPage };
+    const fresh = (res.items || []).filter((x) => !existingIds.has(x.id));
+    animeCache[status] = append ? animeCache[status].concat(fresh) : (res.items || []);
+    pageState[status] = { page: targetPage, hasNextPage: Boolean(res.hasNextPage) };
+    if (!silent && loadingEl) loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
     updateLoadMoreButton();
-    return { addedCount: fresh.length, hasNextPage: res.hasNextPage };
+    return { addedCount: fresh.length, hasNextPage: Boolean(res.hasNextPage) };
   };
 
   try {
@@ -1274,7 +1285,7 @@ async function loadAnime(status, append = false, silent = false) {
     }
     return { addedCount: 0, hasNextPage: false };
   } finally {
-    if (!silent && loadingEl) {
+    if (!silent && loadingEl && !loadingEl.textContent.includes("error")) {
       loadingEl.classList.add("hidden");
     }
   }
@@ -1290,7 +1301,7 @@ async function autoLoadMoreForActiveFilter(status) {
 
   try {
     let steps = 0;
-    while (steps < 4 && pageState[status]?.hasNextPage) {
+    while (steps < 3 && pageState[status]?.hasNextPage) {
       steps++;
       await sleep(350);
       const res = await loadAnime(status, true, true);
@@ -1581,7 +1592,6 @@ function renderAnime() {
     autoLoadMoreForActiveFilter(currentStatus);
   }
 
-  // Only fall back to completed shows when viewing Airing Now (RELEASING) and nothing matched
   if (
     filtered.length === 0 &&
     currentTab === "upcoming" &&
@@ -1710,7 +1720,7 @@ function extractNewsThumbnail(item) {
 
 async function fetchSingleFeed(feed) {
   const encoded = encodeURIComponent(feed.url);
-  const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encoded}`);
+  const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encoded}`, {}, 8000);
   if (!res.ok) throw new Error(`${feed.source} ${res.status}`);
   const json = await res.json();
 
@@ -2027,7 +2037,7 @@ function initApp() {
   });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js");
+    navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
   const countEl = document.getElementById("wishlist-count");
