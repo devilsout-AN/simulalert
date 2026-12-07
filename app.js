@@ -1,8 +1,11 @@
-let animeCache = { NOT_YET_RELEASED: [], RELEASING: [] };
+let animeCache = { NOT_YET_RELEASED: [], RELEASING: [], FINISHED: [] };
 let pageState = {
   NOT_YET_RELEASED: { page: 1, hasNextPage: true },
-  RELEASING: { page: 1, hasNextPage: true }
+  RELEASING: { page: 1, hasNextPage: true },
+  FINISHED: { page: 1, hasNextPage: true }
 };
+let completedFallbackLoaded = false;
+let isCompletedFallbackActive = false;
 let top10AllTime = [];
 let liveSearchResults = [];
 let isLiveSearching = false;
@@ -22,7 +25,7 @@ const PLATFORM_URLS = {
   "Netflix": "https://www.netflix.com/",
   "Disney Plus": "https://www.disneyplus.com/",
   "Amazon": "https://www.primevideo.com/",
-  "Max": "https://www.max.com/",
+  "Max": "https://www.hbomax.com/",
   "Hulu": "https://www.hulu.com/",
   "HIDIVE": "https://www.hidive.com/"
 };
@@ -46,6 +49,8 @@ const I18N = {
     search_streaming_btn: "🔍 Search Streaming",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
+    completed_fallback_note: "Showing completed anime because no airing or upcoming titles matched this filter.",
+    completed_badge: "✔ Completed",
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
     wishlist_backup_hint: "Back up or restore your saved watchlist:",
     btn_export: "⬇ Export JSON", btn_import: "⬆ Import JSON",
@@ -100,6 +105,8 @@ const I18N = {
     search_streaming_btn: "🔍 Buscar Streaming",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
+    completed_fallback_note: "Mostrando animes finalizados porque no hay títulos en emisión o próximos con este filtro.",
+    completed_badge: "✔ Finalizado",
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
     wishlist_backup_hint: "Respalda o restaura tu lista guardada:",
     btn_export: "⬇ Exportar JSON", btn_import: "⬆ Importar JSON",
@@ -154,6 +161,8 @@ const I18N = {
     search_streaming_btn: "🔍 配信を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
+    completed_fallback_note: "放送中・放送予定に該当作品がないため、完結済みのアニメを表示しています。",
+    completed_badge: "✔ 完結済み",
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
     wishlist_backup_hint: "ウォッチリストのバックアップ・復元:",
     btn_export: "⬇ JSON出力", btn_import: "⬆ JSON読込",
@@ -395,7 +404,7 @@ function detectPlatformFromLink(link) {
   if (site.includes("crunchyroll") || url.includes("crunchyroll.com")) return "Crunchyroll";
   if (site.includes("netflix") || url.includes("netflix.com")) return "Netflix";
   if (site.includes("disney") || url.includes("disneyplus.com")) return "Disney Plus";
-  if (site === "max" || site.includes("hbo") || url.includes("max.com") || url.includes("hbomax.com")) return "Max";
+  if (site === "max" || site.includes("max") || site.includes("hbo") || site.includes("adult swim") || url.includes("max.com") || url.includes("hbomax.com") || url.includes("adultswim.com")) return "Max";
   if (site.includes("hulu") || url.includes("hulu.com")) return "Hulu";
   if (site.includes("hidive") || url.includes("hidive.com")) return "HIDIVE";
   if (site.includes("amazon") || site.includes("prime") || url.includes("primevideo.com") || url.includes("amazon.com")) return "Amazon";
@@ -625,6 +634,23 @@ async function fetchAniList(status, page = 1) {
     items,
     hasNextPage: Boolean(json.data.Page.pageInfo?.hasNextPage)
   };
+}
+
+async function ensureCompletedFallbackLoaded() {
+  if (completedFallbackLoaded) return;
+  completedFallbackLoaded = true;
+  try {
+    const pages = await Promise.all([1, 2, 3, 4].map((p) => fetchAniList("FINISHED", p)));
+    const combined = pages.flatMap((r) => r.items);
+    const seen = new Set();
+    animeCache.FINISHED = combined.filter((a) => {
+      if (seen.has(a.id)) return false;
+      seen.add(a.id);
+      return true;
+    });
+  } catch (_) {
+    animeCache.FINISHED = top10AllTime.filter((a) => a.status === "FINISHED");
+  }
 }
 
 function renderTop10Sidebar() {
@@ -1057,7 +1083,7 @@ function updateLoadMoreButton() {
   const wrap = document.getElementById("load-more-wrap");
   const btn = document.getElementById("load-more-btn");
   if (!wrap || !btn) return;
-  const shouldShow = currentTab === "upcoming" && !isLiveSearching && pageState[currentStatus]?.hasNextPage;
+  const shouldShow = currentTab === "upcoming" && !isLiveSearching && !isCompletedFallbackActive && pageState[currentStatus]?.hasNextPage;
   wrap.classList.toggle("hidden", !shouldShow);
   btn.disabled = false;
   btn.textContent = t("btn_load_more");
@@ -1066,10 +1092,13 @@ function updateLoadMoreButton() {
 function updateGenreOptions() {
   const select = document.getElementById("genre-select");
   if (!select) return;
-  const source = (currentTab === "wishlist"
+  const baseSource = currentTab === "wishlist"
     ? Object.values(savedItems)
-    : (isLiveSearching ? liveSearchResults : animeCache[currentStatus]))
-    .filter((a) => !isBlockedAdultEntry(a));
+    : (isLiveSearching ? liveSearchResults : animeCache[currentStatus]);
+  const combinedSource = currentTab === "wishlist"
+    ? baseSource
+    : baseSource.concat(animeCache.FINISHED || [], top10AllTime || []);
+  const source = combinedSource.filter((a) => !isBlockedAdultEntry(a));
 
   const genres = new Set();
   source.forEach((a) => (a.genres || []).forEach((g) => {
@@ -1189,6 +1218,7 @@ function findAnimeById(id) {
   return liveSearchResults.find((a) => a.id === id)
     || animeCache.NOT_YET_RELEASED.find((a) => a.id === id)
     || animeCache.RELEASING.find((a) => a.id === id)
+    || animeCache.FINISHED.find((a) => a.id === id)
     || top10AllTime.find((a) => a.id === id)
     || savedItems[id];
 }
@@ -1261,6 +1291,11 @@ function buildAlertStatusRow(anime, isSaved) {
     pill.className = "alert-status-pill alert-pill-caughtup";
     pill.textContent = t("caught_up_badge");
     row.appendChild(pill);
+  } else if (isCompletedFallbackActive && anime.status === "FINISHED") {
+    const compPill = document.createElement("span");
+    compPill.className = "alert-status-pill alert-pill-caughtup";
+    compPill.textContent = t("completed_badge");
+    row.appendChild(compPill);
   }
 
   if (isSaved && hasConfirmedReleaseDate(anime) && anime.status !== "FINISHED") {
@@ -1377,24 +1412,63 @@ function closeModal() {
   document.getElementById("anime-modal").classList.add("hidden");
 }
 
-function renderAnime() {
-  const grid = document.getElementById("anime-grid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  let source = animeCache[currentStatus];
-  if (currentTab === "wishlist") source = Object.values(savedItems);
-  else if (isLiveSearching) source = liveSearchResults;
-
-  let filtered = source.filter((a) => {
+function filterAnimeList(list) {
+  return list.filter((a) => {
     if (isBlockedAdultEntry(a)) return false;
     const matchesPlatform = selectedPlatform === "ALL" || a.platforms.includes(selectedPlatform);
     const matchesGenre = selectedGenre === "ALL" || (a.genres || []).includes(selectedGenre);
     const matchesLocalSearch = isLiveSearching || a.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesPlatform && matchesGenre && matchesLocalSearch;
   });
+}
+
+function renderAnime() {
+  const grid = document.getElementById("anime-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  isCompletedFallbackActive = false;
+
+  let source = animeCache[currentStatus];
+  if (currentTab === "wishlist") source = Object.values(savedItems);
+  else if (isLiveSearching) source = liveSearchResults;
+
+  let filtered = filterAnimeList(source);
+
+  const hasActiveOrPendingInSearch = isLiveSearching && filtered.some((a) => a.status !== "FINISHED");
+  const shouldTryCompletedFallback = currentTab !== "wishlist" && (
+    (filtered.length === 0 && !isLiveSearching) ||
+    (isLiveSearching && !hasActiveOrPendingInSearch && filtered.length === 0)
+  );
+
+  if (shouldTryCompletedFallback) {
+    if (!completedFallbackLoaded) {
+      ensureCompletedFallbackLoaded().then(() => renderAnime());
+    }
+    const completedPool = (animeCache.FINISHED || [])
+      .concat(top10AllTime.filter((a) => a.status === "FINISHED"))
+      .concat(liveSearchResults.filter((a) => a.status === "FINISHED"));
+    const seenIds = new Set();
+    const uniqueCompleted = completedPool.filter((a) => {
+      if (!a || seenIds.has(a.id)) return false;
+      seenIds.add(a.id);
+      return true;
+    });
+    const completedMatches = filterAnimeList(uniqueCompleted);
+    if (completedMatches.length > 0) {
+      filtered = completedMatches;
+      isCompletedFallbackActive = true;
+    }
+  }
 
   if (sortBy === "DATE_ASC") filtered = filtered.slice().sort((a, b) => a.sortTimestamp - b.sortTimestamp);
+
+  if (isCompletedFallbackActive) {
+    const note = document.createElement("p");
+    note.className = "status-msg";
+    note.style.cssText = "grid-column: 1 / -1; margin-bottom: 0.25rem; font-size: 0.88rem; opacity: 0.9;";
+    note.textContent = t("completed_fallback_note");
+    grid.appendChild(note);
+  }
 
   if (filtered.length === 0) {
     const msg = document.createElement("p");
