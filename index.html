@@ -38,6 +38,29 @@
             <option value="es">🌐 ES</option>
             <option value="ja">🌐 日本語</option>
           </select>
+          <div class="grid-picker-wrap" id="grid-picker-wrap">
+            <button id="grid-layout-btn" type="button" class="icon-btn grid-icon-btn" aria-label="Grid layout" aria-expanded="false" title="Grid columns / rows">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="3.5" height="3.5" rx="0.8" />
+                <rect x="6.25" y="1.5" width="3.5" height="3.5" rx="0.8" />
+                <rect x="11" y="1.5" width="3.5" height="3.5" rx="0.8" />
+                <rect x="1.5" y="6.25" width="3.5" height="3.5" rx="0.8" />
+                <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.8" />
+                <rect x="11" y="6.25" width="3.5" height="3.5" rx="0.8" />
+                <rect x="1.5" y="11" width="3.5" height="3.5" rx="0.8" />
+                <rect x="6.25" y="11" width="3.5" height="3.5" rx="0.8" />
+                <rect x="11" y="11" width="3.5" height="3.5" rx="0.8" />
+              </svg>
+            </button>
+            <div id="grid-layout-menu" class="grid-layout-menu hidden" role="menu">
+              <button type="button" class="grid-option-btn active" data-grid-cols="auto">Auto (Default)</button>
+              <button type="button" class="grid-option-btn" data-grid-cols="2">2 Columns</button>
+              <button type="button" class="grid-option-btn" data-grid-cols="3">3 Columns</button>
+              <button type="button" class="grid-option-btn" data-grid-cols="4">4 Columns</button>
+              <button type="button" class="grid-option-btn" data-grid-cols="5">5 Columns</button>
+              <button type="button" class="grid-option-btn" data-grid-cols="compact">More Rows (Compact)</button>
+            </div>
+          </div>
           <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
         </div>
       </div>
