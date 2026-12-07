@@ -227,6 +227,17 @@ const fallbackNews = [
   { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
+function isStandaloneAppMode() {
+  const displayModeStandalone = typeof window.matchMedia === "function"
+    && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches);
+  const iosStandalone = Boolean(window.navigator && window.navigator.standalone === true);
+  return displayModeStandalone || iosStandalone;
+}
+
+function syncStandaloneAppMode() {
+  document.body.classList.toggle("is-standalone-app", isStandaloneAppMode());
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -2071,8 +2082,8 @@ function importWishlistFile(file) {
   reader.readAsText(file);
 }
 
-function centerGridInViewport(grid) {
-  if (!grid) return;
+function centerAppGridInViewport(grid) {
+  if (!grid || !isStandaloneAppMode()) return;
   requestAnimationFrame(() => {
     grid.style.marginInline = "auto";
     const rect = grid.getBoundingClientRect();
@@ -2113,7 +2124,7 @@ function initGridLayoutPicker() {
     });
 
     if (shouldCenter) {
-      centerGridInViewport(grid);
+      centerAppGridInViewport(grid);
     }
   }
 
@@ -2152,6 +2163,14 @@ function initGridLayoutPicker() {
 }
 
 function initApp() {
+  syncStandaloneAppMode();
+  if (typeof window.matchMedia === "function") {
+    const standaloneMedia = window.matchMedia("(display-mode: standalone)");
+    if (typeof standaloneMedia.addEventListener === "function") {
+      standaloneMedia.addEventListener("change", syncStandaloneAppMode);
+    }
+  }
+
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
