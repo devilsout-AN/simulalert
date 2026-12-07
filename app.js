@@ -37,19 +37,19 @@ const I18N = {
   en: {
     tab_browse: "Browse", tab_wishlist: "Wishlist", tab_news: "News",
     hero_pill: "✨ Seasonal Simulcast Radar", hero_title: "Never miss a simulcast drop.",
-    hero_desc: "Track currently airing & upcoming anime, see where they stream, and build your personal release wishlist.",
-    btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search anime titles...",
+    hero_desc: "Track currently airing & upcoming anime, search any series or film, and find where to stream.",
+    btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search any anime in database...",
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
     top_10_title: "🏆 Top 10 of All Time", top_10_sub: "Highest rated anime series & films",
     offline_banner: "📡 You're offline — showing cached shows, posters & your saved wishlist.",
     reconnected_banner: "✅ Back online — live feeds & updates restored.",
-    loading_msg: "Fetching seasonal simulcasts & posters...", news_title: "Quick Simulcast Updates",
+    loading_msg: "Fetching anime database & posters...", news_title: "Quick Simulcast Updates",
     news_desc: "Live anime announcements, trailers, and streaming license drops.",
     news_all_sources: "All Sources", btn_more_news: "Load More Articles",
     news_loading: "Fetching latest anime news...", btn_refresh_news: "↻ Refresh Feed",
     alert_me: "+ Alert Me", in_wishlist: "🔔 In Wishlist", premiere: "Premiere", next_ep: "Next",
     watch_trailer: "▶ Watch Trailer", add_calendar: "📅 Add to Calendar",
-    search_streaming_btn: "🔍 Search Streaming",
+    search_streaming_btn: "🔍 Find Where to Stream",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
     search_filter_narrowed: "No search matches for this platform/genre filter. Clear platform/genre to see all search results.",
@@ -77,7 +77,7 @@ const I18N = {
     standalone_movie: "• Standalone or upcoming theatrical release.",
     first_tv_season: "• First TV season in this series.",
     watch_on_label: "Watch on:",
-    search_streaming_for: "Search streaming for {title} ↗",
+    search_streaming_for: "Find where to stream {title} ↗",
     latest_news_header: "📰 Latest News & Updates",
     view_news_for: "View latest announcements & news for {title} →",
     franchise_error: "Could not load season history ({error}).",
@@ -96,19 +96,19 @@ const I18N = {
   es: {
     tab_browse: "Explorar", tab_wishlist: "Lista", tab_news: "Noticias",
     hero_pill: "✨ Radar de Estrenos Simulcast", hero_title: "No te pierdas ningún estreno de anime.",
-    hero_desc: "Sigue los animes en emisión y próximos estrenos, dónde verlos y crea tu lista de alertas.",
-    btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar títulos de anime...",
+    hero_desc: "Sigue los animes en emisión y próximos estrenos, busca cualquier título y descubre dónde verlo.",
+    btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar cualquier anime...",
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
     top_10_title: "🏆 Top 10 de Todos los Tiempos", top_10_sub: "Animes mejor calificados de la historia",
     offline_banner: "📡 Sin conexión — mostrando animes en caché, pósters y tu lista guardada.",
     reconnected_banner: "✅ Conexión restaurada — feeds en vivo activos.",
-    loading_msg: "Cargando estrenos y pósters...", news_title: "Actualizaciones en Vivo",
+    loading_msg: "Cargando base de datos de anime y pósters...", news_title: "Actualizaciones en Vivo",
     news_desc: "Anuncios recientes, tráilers y nuevas licencias de streaming.",
     news_all_sources: "Todas las Fuentes", btn_more_news: "Cargar Más Artículos",
     news_loading: "Cargando noticias de anime...", btn_refresh_news: "↻ Actualizar",
     alert_me: "+ Avisarme", in_wishlist: "🔔 En Mi Lista", premiere: "Estreno", next_ep: "Próximo",
     watch_trailer: "▶ Ver Tráiler", add_calendar: "📅 Añadir al Calendario",
-    search_streaming_btn: "🔍 Buscar Streaming",
+    search_streaming_btn: "🔍 Buscar Dónde Ver",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
     search_filter_narrowed: "Sin resultados para este filtro de plataforma/género. Quita el filtro para ver toda la búsqueda.",
@@ -136,7 +136,7 @@ const I18N = {
     standalone_movie: "• Estreno en cines o película independiente.",
     first_tv_season: "• Primera temporada de TV de esta serie.",
     watch_on_label: "Ver en:",
-    search_streaming_for: "Buscar streaming para {title} ↗",
+    search_streaming_for: "Buscar dónde ver {title} ↗",
     latest_news_header: "📰 Últimas Noticias y Novedades",
     view_news_for: "Ver noticias y anuncios de {title} →",
     franchise_error: "No se pudo cargar el historial ({error}).",
@@ -155,19 +155,19 @@ const I18N = {
   ja: {
     tab_browse: "一覧", tab_wishlist: "お気に入り", tab_news: "ニュース",
     hero_pill: "✨ サイマル配信レーダー", hero_title: "新作アニメの配信を見逃さない。",
-    hero_desc: "放送中・放送予定のアニメや配信サイトをチェックして、自分だけの通知リストを作ろう。",
-    btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "アニメタイトルを検索...",
+    hero_desc: "放送中・放送予定のアニメや全作品データベースを検索し、配信サイトを確認できます。",
+    btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "すべてのアニメを検索...",
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
     top_10_title: "🏆 歴代アニメ評価 TOP10", top_10_sub: "歴代最高評価のアニメ作品",
     offline_banner: "📡 オフライン中 — キャッシュ済みの作品・ポスター・リストを表示中。",
     reconnected_banner: "✅ オンラインに復帰しました。",
-    loading_msg: "アニメ情報を読み込み中...", news_title: "最新アニメニュース",
+    loading_msg: "アニメデータベースを読み込み中...", news_title: "最新アニメニュース",
     news_desc: "最新のアニメ発表・PV・配信決定情報。",
     news_all_sources: "すべての配信元", btn_more_news: "記事をもっと見る",
     news_loading: "最新ニュースを取得中...", btn_refresh_news: "↻ 更新",
     alert_me: "+ 通知登録", in_wishlist: "🔔 登録済み", premiere: "放送予定", next_ep: "次回",
     watch_trailer: "▶ 予告編を見る", add_calendar: "📅 カレンダーに追加",
-    search_streaming_btn: "🔍 配信を検索",
+    search_streaming_btn: "🔍 配信先を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
     search_filter_narrowed: "この配信サイト・ジャンル条件に合う検索結果がありません。条件を解除して全検索結果をご確認ください。",
@@ -195,7 +195,7 @@ const I18N = {
     standalone_movie: "• 劇場公開作品。",
     first_tv_season: "• このシリーズの第1作目。",
     watch_on_label: "配信サイト:",
-    search_streaming_for: "{title} の配信を検索 ↗",
+    search_streaming_for: "{title} の配信先を検索 ↗",
     latest_news_header: "📰 最新ニュース・情報",
     view_news_for: "{title} の最新ニュースを見る →",
     franchise_error: "シリーズ履歴を読み込めませんでした（{error}）。",
@@ -939,6 +939,60 @@ async function refreshSavedItemsDates() {
   }
 }
 
+async function searchJikanDatabase(term) {
+  const q = encodeURIComponent(term);
+  const res = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${q}&sfw=true&limit=25`, {}, 8000);
+  if (!res.ok) throw new Error("Jikan search " + res.status);
+  const json = await res.json();
+  return (json.data || [])
+    .map((item) => {
+      const streaming = (item.streaming || [])
+        .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
+        .filter(Boolean);
+
+      const platformLinks = {};
+      (item.streaming || []).forEach((s) => {
+        const p = detectPlatformFromLink({ site: s.name, url: s.url });
+        if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
+      });
+
+      const yr = item.year || (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
+      const dateStr = item.aired?.string && item.aired.string !== "Not available"
+        ? item.aired.string.split(" to ").at(0)
+        : (yr ? `${yr}` : "Release Date TBA");
+      const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
+      const studios = item.studios || [];
+      const displayTitle = item.title_english || item.title;
+      const fmt = (item.type || "TV").toUpperCase();
+      const statusMapped = item.airing ? "RELEASING" : (item.status === "Not yet aired" ? "NOT_YET_RELEASED" : "FINISHED");
+      const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), [], fmt);
+
+      return {
+        id: item.mal_id,
+        title: displayTitle,
+        seasonLabel,
+        format: fmt,
+        status: statusMapped,
+        cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+        releaseDate: dateStr,
+        releaseYear: yr || null,
+        nextEpisode: null,
+        airingInfo: statusMapped === "FINISHED" ? `Streaming Now (${yr || "Released"})` : "",
+        exactAiringMs: null,
+        hasExactDate: Boolean(item.aired?.from),
+        sortTimestamp,
+        description: item.synopsis || t("no_synopsis"),
+        genres: (item.genres || []).map((g) => g.name),
+        episodesCount: item.episodes || null,
+        studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
+        trailerUrl: item.trailer?.url || null,
+        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"],
+        platformLinks
+      };
+    })
+    .filter((a) => !isBlockedAdultEntry(a));
+}
+
 async function searchAniListGlobal(term) {
   const loadingEl = document.getElementById("loading");
   if (loadingEl) {
@@ -948,8 +1002,8 @@ async function searchAniListGlobal(term) {
   try {
     const url = "https://graphql.anilist.co";
     const query = `query ($search: String) {
-      Page(page: 1, perPage: 25) {
-        media(type: ANIME, search: $search, format_in: [TV, MOVIE], isAdult: false, sort: SEARCH_MATCH) {
+      Page(page: 1, perPage: 30) {
+        media(type: ANIME, search: $search, format_in: [TV, MOVIE, OVA, ONA], isAdult: false, sort: SEARCH_MATCH) {
           id format status
           title { english romaji }
           description(asHtml: false)
@@ -978,7 +1032,13 @@ async function searchAniListGlobal(term) {
     updateGenreOptions();
     renderAnime();
   } catch (e) {
-    if (loadingEl) loadingEl.textContent = t("search_failed");
+    try {
+      liveSearchResults = await searchJikanDatabase(term);
+      updateGenreOptions();
+      renderAnime();
+    } catch (_) {
+      if (loadingEl) loadingEl.textContent = t("search_failed");
+    }
   } finally {
     if (loadingEl && !loadingEl.textContent.includes(t("search_failed"))) {
       loadingEl.classList.add("hidden");
@@ -1562,17 +1622,17 @@ function openModal(id) {
     a.rel = "noopener";
     a.textContent = t("watch_trailer");
     actions.appendChild(a);
-  } else if (anime.platforms.includes("Platform TBA")) {
-    const searchUrl = new URL("https://www.justwatch.com/us/search");
-    searchUrl.searchParams.set("q", anime.title);
-    const searchA = document.createElement("a");
-    searchA.className = "cal-btn";
-    searchA.href = searchUrl.toString();
-    searchA.target = "_blank";
-    searchA.rel = "noopener noreferrer";
-    searchA.textContent = t("search_streaming_btn");
-    actions.appendChild(searchA);
   }
+
+  const searchUrl = new URL("https://www.justwatch.com/us/search");
+  searchUrl.searchParams.set("q", anime.title);
+  const searchA = document.createElement("a");
+  searchA.className = "cal-btn";
+  searchA.href = searchUrl.toString();
+  searchA.target = "_blank";
+  searchA.rel = "noopener noreferrer";
+  searchA.textContent = t("search_streaming_btn");
+  actions.appendChild(searchA);
 
   info.append(h2, meta, genres, badges);
   if (progressBox) info.appendChild(progressBox);
