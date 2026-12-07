@@ -834,6 +834,26 @@ body {
   grid-column: 1 / -1;
 }
 
+.site-footer {
+  max-width: 1140px;
+  margin: 2.5rem auto 0;
+  padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.site-footer strong {
+  color: var(--text);
+}
+
+.site-footer a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .hidden {
   display: none !important;
 }
