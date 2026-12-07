@@ -820,19 +820,10 @@ async function searchAniListGlobal(term) {
       body: JSON.stringify({ query, variables: { search: term } })
     });
     const json = await res.json();
-    const allMatches = (json.data?.Page?.media || [])
+    liveSearchResults = (json.data?.Page?.media || [])
       .map(mapAniListMedia)
       .filter((a) => !isBlockedAdultEntry(a));
 
-    const activeOrUpcoming = allMatches.filter((m) => m.status === "NOT_YET_RELEASED" || m.status === "RELEASING");
-    const hasUpcomingOrAiringTV = activeOrUpcoming.some((m) => m.format === "TV");
-
-    if (!hasUpcomingOrAiringTV) {
-      const latestFinishedTV = allMatches.find((m) => m.status === "FINISHED" && m.format === "TV");
-      if (latestFinishedTV) activeOrUpcoming.unshift(latestFinishedTV);
-    }
-
-    liveSearchResults = activeOrUpcoming.length > 0 ? activeOrUpcoming : allMatches.slice(0, 6);
     loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
