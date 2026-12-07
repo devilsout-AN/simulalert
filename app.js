@@ -217,6 +217,10 @@ const fallbackNews = [
   { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function isBlockedAdultEntry(itemOrAnime) {
   if (!itemOrAnime) return false;
   const genres = itemOrAnime.genres || [];
@@ -642,8 +646,9 @@ async function ensureCompletedFallbackLoaded() {
   if (completedFallbackLoaded) return;
   completedFallbackLoaded = true;
   try {
-    const pages = await Promise.all([1, 2, 3, 4].map((p) => fetchAniList("FINISHED", p)));
-    const combined = pages.flatMap((r) => r.items);
+    const p1 = await fetchAniList("FINISHED", 1);
+    const p2 = await fetchAniList("FINISHED", 2);
+    const combined = [...(p1.items || []), ...(p2.items || [])];
     const seen = new Set();
     animeCache.FINISHED = combined.filter((a) => {
       if (seen.has(a.id)) return false;
@@ -821,8 +826,10 @@ async function refreshSavedItemsDates() {
 
 async function searchAniListGlobal(term) {
   const loadingEl = document.getElementById("loading");
-  loadingEl.classList.remove("hidden");
-  loadingEl.textContent = t("loading_msg");
+  if (loadingEl) {
+    loadingEl.classList.remove("hidden");
+    loadingEl.textContent = t("loading_msg");
+  }
   try {
     const url = "https://graphql.anilist.co";
     const query = `query ($search: String) {
@@ -847,16 +854,18 @@ async function searchAniListGlobal(term) {
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query, variables: { search: term } })
     });
+    if (!res.ok) throw new Error("Search " + res.status);
     const json = await res.json();
     liveSearchResults = (json.data?.Page?.media || [])
       .map(mapAniListMedia)
       .filter((a) => !isBlockedAdultEntry(a));
 
-    loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
   } catch (e) {
-    loadingEl.textContent = t("search_failed");
+    if (loadingEl) loadingEl.textContent = t("search_failed");
+  } finally {
+    if (loadingEl) loadingEl.classList.add("hidden");
   }
 }
 
@@ -1129,7 +1138,7 @@ function updateGenreOptions() {
   }
 }
 
-async function loadAnime(status, append = false) {
+async function loadAnime(status, append = false, silent = false) {
   const loadingEl = document.getElementById("loading");
   const loadMoreBtn = document.getElementById("load-more-btn");
 
@@ -1142,16 +1151,18 @@ async function loadAnime(status, append = false) {
   }
 
   const targetPage = append ? pageState[status].page + 1 : 1;
-  if (!append) {
-    if (loadingEl) {
-      loadingEl.classList.remove("hidden");
-      loadingEl.textContent = t("loading_msg");
+  if (!silent) {
+    if (!append) {
+      if (loadingEl) {
+        loadingEl.classList.remove("hidden");
+        loadingEl.textContent = t("loading_msg");
+      }
+      const grid = document.getElementById("anime-grid");
+      if (grid) grid.innerHTML = "";
+    } else if (loadMoreBtn) {
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.textContent = t("loading_more");
     }
-    const grid = document.getElementById("anime-grid");
-    if (grid) grid.innerHTML = "";
-  } else if (loadMoreBtn) {
-    loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = t("loading_more");
   }
 
   const applyFetchedItems = (res) => {
@@ -1159,7 +1170,6 @@ async function loadAnime(status, append = false) {
     const fresh = res.items.filter((x) => !existingIds.has(x.id));
     animeCache[status] = append ? animeCache[status].concat(fresh) : res.items;
     pageState[status] = { page: targetPage, hasNextPage: res.hasNextPage };
-    if (loadingEl) loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
     updateLoadMoreButton();
@@ -1167,22 +1177,25 @@ async function loadAnime(status, append = false) {
   };
 
   try {
-    const res = await fetchAniList(status, targetPage);
-    return applyFetchedItems(res);
-  } catch (e1) {
+    let res;
     try {
-      const res = await fetchJikan(status, targetPage);
-      return applyFetchedItems(res);
-    } catch (e2) {
+      res = await fetchAniList(status, targetPage);
+    } catch (e1) {
       try {
-        const res = await fetchKitsuFallback(status, targetPage);
-        return applyFetchedItems(res);
-      } catch (e3) {
-        if (loadingEl) {
-          loadingEl.textContent = t("feed_error", { err1: e1.message, err2: `${e2.message} / ${e3.message}` });
-        }
-        return { addedCount: 0, hasNextPage: false };
+        res = await fetchJikan(status, targetPage);
+      } catch (e2) {
+        res = await fetchKitsuFallback(status, targetPage);
       }
+    }
+    return applyFetchedItems(res);
+  } catch (e3) {
+    if (!silent && loadingEl) {
+      loadingEl.textContent = t("feed_error", { err1: "Feed", err2: e3.message });
+    }
+    return { addedCount: 0, hasNextPage: false };
+  } finally {
+    if (!silent && loadingEl) {
+      loadingEl.classList.add("hidden");
     }
   }
 }
@@ -1197,9 +1210,10 @@ async function autoLoadMoreForActiveFilter(status) {
 
   try {
     let steps = 0;
-    while (steps < 10 && pageState[status]?.hasNextPage) {
+    while (steps < 4 && pageState[status]?.hasNextPage) {
       steps++;
-      const res = await loadAnime(status, true);
+      await sleep(350);
+      const res = await loadAnime(status, true, true);
       if (!res || res.addedCount === 0) break;
       const matchesNow = filterAnimeList(animeCache[status]);
       if (matchesNow.length >= 8) break;
