@@ -376,9 +376,13 @@ body.light-mode .hero-pill {
 
 .content-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
+}
+
+.content-layout > .top-10-sidebar {
+  order: -1;
 }
 
 @media (max-width: 1024px) {
@@ -398,8 +402,15 @@ body.light-mode .hero-pill {
 /* Anime Grid & Cards */
 .anime-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 1.15rem;
+}
+
+@media (max-width: 600px) {
+  .anime-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
 }
 
 .card {
