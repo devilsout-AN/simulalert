@@ -420,10 +420,23 @@ function detectPlatformFromLink(link) {
   if (site.includes("crunchyroll") || url.includes("crunchyroll.com")) return "Crunchyroll";
   if (site.includes("netflix") || url.includes("netflix.com")) return "Netflix";
   if (site.includes("disney") || url.includes("disneyplus.com")) return "Disney Plus";
-  if (site === "max" || site.includes("max") || site.includes("hbo") || site.includes("adult swim") || url.includes("max.com") || url.includes("hbomax.com") || url.includes("adultswim.com")) return "Max";
+  if (
+    site === "max" ||
+    site.includes("max") ||
+    site.includes("hbo") ||
+    site.includes("adult swim") ||
+    url.includes("max.com") ||
+    url.includes("hbomax.com") ||
+    url.includes("adultswim.com")
+  ) return "Max";
   if (site.includes("hulu") || url.includes("hulu.com")) return "Hulu";
   if (site.includes("hidive") || url.includes("hidive.com")) return "HIDIVE";
-  if (site.includes("amazon") || site.includes("prime") || url.includes("primevideo.com") || url.includes("amazon.com")) return "Amazon";
+  if (
+    site.includes("amazon") ||
+    site.includes("prime") ||
+    url.includes("primevideo.com") ||
+    url.includes("amazon.com")
+  ) return "Amazon";
   return null;
 }
 
@@ -621,7 +634,7 @@ async function fetchKitsuFallback(status, page = 1) {
 async function fetchAniList(status, page = 1) {
   const url = "https://graphql.anilist.co";
   const query = `query ($status: MediaStatus, $page: Int) {
-    Page(page: $page, perPage: 30) {
+    Page(page: $page, perPage: 50) {
       pageInfo { hasNextPage }
       media(type: ANIME, status: $status, isAdult: false, sort: POPULARITY_DESC) {
         id format status
@@ -719,8 +732,8 @@ async function ensureCompletedFallbackLoaded() {
   const collected = [];
 
   try {
-    for (let p = 1; p <= 4; p++) {
-      if (p > 1) await sleep(300);
+    for (let p = 1; p <= 8; p++) {
+      if (p > 1) await sleep(250);
       const res = await fetchAniList("FINISHED", p);
       collected.push(...(res.items || []));
       if (!res.hasNextPage) break;
@@ -728,7 +741,7 @@ async function ensureCompletedFallbackLoaded() {
   } catch (_) {}
 
   try {
-    for (let p = 1; p <= 2; p++) {
+    for (let p = 1; p <= 4; p++) {
       await sleep(350);
       const jRes = await fetchJikanFinished(p);
       collected.push(...(jRes.items || []));
@@ -1553,6 +1566,8 @@ function matchesSelectedPlatform(anime) {
     if (p === "Disney Plus" || p === "Disney+") return "Disney Plus";
     if (p === "Hulu") return "Hulu";
     if (p === "HIDIVE" || p === "Hidive") return "HIDIVE";
+    if (p === "Amazon" || p === "Prime Video") return "Amazon";
+    if (p === "Max" || p === "HBO") return "Max";
     return p;
   });
   return normalized.includes(selectedPlatform);
