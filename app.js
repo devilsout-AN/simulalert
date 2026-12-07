@@ -445,7 +445,7 @@ function detectPlatformFromLink(link) {
 
   if (site.includes("crunchyroll") || url.includes("crunchyroll")) return "Crunchyroll";
   if (site.includes("netflix") || url.includes("netflix")) return "Netflix";
-  if (site.includes("disney") || site.includes("disneyplus") || site.includes("star+") || url.includes("disneyplus")) return "Disney Plus";
+  if (site.includes("disney") || url.includes("disneyplus") || site.includes("star+") || url.includes("disneyplus")) return "Disney Plus";
   if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
   if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
   if (
@@ -2071,6 +2071,76 @@ function importWishlistFile(file) {
   reader.readAsText(file);
 }
 
+function initGridPinchZoom() {
+  const grid = document.getElementById("anime-grid");
+  if (!grid) return;
+
+  const MIN_CARD = 110;
+  const MAX_CARD = 280;
+  const STORAGE_KEY = "simulalert_grid_card_min";
+
+  const saved = Number(localStorage.getItem(STORAGE_KEY));
+  if (Number.isFinite(saved) && saved >= MIN_CARD && saved <= MAX_CARD) {
+    grid.style.setProperty("--grid-min-card", `${saved}px`);
+  }
+
+  let initialPinchDist = null;
+  let initialCardWidth = null;
+
+  function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  function getCurrentCardWidth() {
+    const raw = grid.style.getPropertyValue("--grid-min-card") || getComputedStyle(grid).getPropertyValue("--grid-min-card");
+    const parsed = parseFloat(raw);
+    if (Number.isFinite(parsed)) return parsed;
+    return window.innerWidth <= 600 ? 145 : 210;
+  }
+
+  grid.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 2) {
+        initialPinchDist = getTouchDistance(e.touches);
+        initialCardWidth = getCurrentCardWidth();
+      }
+    },
+    { passive: true }
+  );
+
+  grid.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches.length === 2 && initialPinchDist && initialCardWidth) {
+        e.preventDefault();
+        const currentDist = getTouchDistance(e.touches);
+        if (currentDist <= 0) return;
+
+        const scale = initialPinchDist / currentDist;
+        const nextWidth = Math.round(Math.min(MAX_CARD, Math.max(MIN_CARD, initialCardWidth * scale)));
+        grid.style.setProperty("--grid-min-card", `${nextWidth}px`);
+      }
+    },
+    { passive: false }
+  );
+
+  grid.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.touches.length < 2 && initialPinchDist) {
+        const finalWidth = getCurrentCardWidth();
+        localStorage.setItem(STORAGE_KEY, String(finalWidth));
+        initialPinchDist = null;
+        initialCardWidth = null;
+      }
+    },
+    { passive: true }
+  );
+}
+
 function initApp() {
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2217,6 +2287,7 @@ function initApp() {
   updateOfflineBanner(false);
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
+  initGridPinchZoom();
 }
 
 if (document.readyState === "loading") {
