@@ -334,6 +334,14 @@ body.has-offline-banner .navbar {
   font-weight: 600;
 }
 
+.wishlist-toolbar-label.status-ok {
+  color: var(--success);
+}
+
+.wishlist-toolbar-label.status-err {
+  color: var(--accent);
+}
+
 .wishlist-toolbar-actions {
   display: flex;
   flex-wrap: wrap;
