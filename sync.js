@@ -1,6 +1,6 @@
 // SimulAlert Cloud Auth & Two-Way Sync (Supabase)
 const SUPABASE_URL = "https://nwkikdsuuirkyhipkwsh.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_ANON_KEY = "sb_publishable_Zl66OJmA9Rv3z4bqr_t2Gw_EkLmZChT";
 
 window.SimulAlertSync = (() => {
   let sb = null;
