@@ -337,6 +337,7 @@ function updateEpisodeProgress(id, delta, modalOpenId = null) {
     progressData[id] = nextVal;
   }
   localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
+  window.SimulAlertSync?.schedulePush();
   renderAnime();
   if (modalOpenId !== null) openModal(modalOpenId);
 }
@@ -1494,6 +1495,7 @@ function toggleWishlist(id) {
     if (anime) savedItems[id] = anime;
   }
   localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
+  window.SimulAlertSync?.schedulePush();
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
   if (currentTab === "wishlist") updateGenreOptions();
@@ -2068,6 +2070,7 @@ function importWishlistFile(file) {
         localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
       }
       localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
+      window.SimulAlertSync?.schedulePush();
       const countEl = document.getElementById("wishlist-count");
       if (countEl) countEl.textContent = Object.keys(savedItems).length;
       wishlistSynced = false;
@@ -2097,6 +2100,30 @@ function centerAppGridInViewport(grid) {
   });
 }
 
+function applySavedGridMode(grid, btn, optionButtons, mode, shouldCenter = false) {
+  const validModes = new Set(["auto", "2", "3", "4", "5", "compact"]);
+  const safeMode = validModes.has(mode) ? mode : "auto";
+  localStorage.setItem("simulalert_grid_layout_mode", safeMode);
+
+  if (safeMode === "auto") {
+    grid.removeAttribute("data-cols");
+    btn.classList.remove("has-custom-grid");
+  } else {
+    grid.setAttribute("data-cols", safeMode);
+    btn.classList.add("has-custom-grid");
+  }
+
+  optionButtons.forEach((opt) => {
+    opt.classList.toggle("active", opt.dataset.gridCols === safeMode);
+  });
+
+  if (shouldCenter) {
+    centerAppGridInViewport(grid);
+  }
+}
+
+let gridPickerInitialized = false;
+
 function initGridLayoutPicker() {
   const grid = document.querySelector("#anime-view .anime-grid");
   const btn = document.getElementById("grid-layout-btn");
@@ -2104,63 +2131,76 @@ function initGridLayoutPicker() {
   if (!grid || !btn || !menu) return;
 
   const STORAGE_KEY = "simulalert_grid_layout_mode";
-  const validModes = new Set(["auto", "2", "3", "4", "5", "compact"]);
   const optionButtons = Array.from(menu.querySelectorAll(".grid-option-btn"));
 
-  function applyGridMode(mode, shouldCenter = false) {
-    const safeMode = validModes.has(mode) ? mode : "auto";
-    localStorage.setItem(STORAGE_KEY, safeMode);
+  if (!gridPickerInitialized) {
+    gridPickerInitialized = true;
 
-    if (safeMode === "auto") {
-      grid.removeAttribute("data-cols");
-      btn.classList.remove("has-custom-grid");
-    } else {
-      grid.setAttribute("data-cols", safeMode);
-      btn.classList.add("has-custom-grid");
+    function setMenuOpen(open) {
+      menu.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", String(open));
     }
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = !menu.classList.contains("hidden");
+      setMenuOpen(!isOpen);
+    });
 
     optionButtons.forEach((opt) => {
-      opt.classList.toggle("active", opt.dataset.gridCols === safeMode);
+      opt.addEventListener("click", (e) => {
+        e.stopPropagation();
+        applySavedGridMode(grid, btn, optionButtons, opt.dataset.gridCols, true);
+        setMenuOpen(false);
+      });
     });
 
-    if (shouldCenter) {
-      centerAppGridInViewport(grid);
-    }
-  }
-
-  function setMenuOpen(open) {
-    menu.classList.toggle("hidden", !open);
-    btn.setAttribute("aria-expanded", String(open));
-  }
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const isOpen = !menu.classList.contains("hidden");
-    setMenuOpen(!isOpen);
-  });
-
-  optionButtons.forEach((opt) => {
-    opt.addEventListener("click", (e) => {
-      e.stopPropagation();
-      applyGridMode(opt.dataset.gridCols, true);
-      setMenuOpen(false);
+    document.addEventListener("click", (e) => {
+      if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) {
+        setMenuOpen(false);
+      }
     });
-  });
 
-  document.addEventListener("click", (e) => {
-    if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) {
-      setMenuOpen(false);
-    }
-  });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.classList.contains("hidden")) {
+        setMenuOpen(false);
+      }
+    });
+  }
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !menu.classList.contains("hidden")) {
-      setMenuOpen(false);
-    }
-  });
-
-  applyGridMode(localStorage.getItem(STORAGE_KEY) || "auto", false);
+  applySavedGridMode(grid, btn, optionButtons, localStorage.getItem(STORAGE_KEY) || "auto", false);
 }
+
+window.applySyncedStateFromCloud = function applySyncedStateFromCloud({ savedItems: cloudSaved, progressData: cloudProgress, prefs } = {}) {
+  if (cloudSaved && typeof cloudSaved === "object") {
+    savedItems = cloudSaved;
+  }
+  if (cloudProgress && typeof cloudProgress === "object") {
+    progressData = cloudProgress;
+  }
+
+  const countEl = document.getElementById("wishlist-count");
+  if (countEl) countEl.textContent = Object.keys(savedItems).length;
+
+  if (prefs?.theme && (prefs.theme === "dark" || prefs.theme === "light") && prefs.theme !== currentTheme) {
+    applyTheme(prefs.theme);
+  }
+  if (prefs?.lang && I18N[prefs.lang] && prefs.lang !== currentLang) {
+    const langSelect = document.getElementById("lang-select");
+    if (langSelect) langSelect.value = prefs.lang;
+    applyLanguage(prefs.lang);
+  }
+  if (prefs?.gridMode) {
+    localStorage.setItem("simulalert_grid_layout_mode", prefs.gridMode);
+    initGridLayoutPicker();
+  }
+
+  wishlistSynced = false;
+  refreshSavedItemsDates();
+  updateGenreOptions();
+  renderAnime();
+  renderTop10Sidebar();
+};
 
 function initApp() {
   syncStandaloneAppMode();
@@ -2322,6 +2362,7 @@ function initApp() {
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
   initGridLayoutPicker();
+  window.SimulAlertSync?.init();
 }
 
 if (document.readyState === "loading") {
