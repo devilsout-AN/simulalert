@@ -1,4 +1,4 @@
-const CACHE_VERSION = "simulalert-v4";
+const CACHE_VERSION = "simulalert-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const POSTER_CACHE = `${CACHE_VERSION}-posters`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./sync.js",
   "./fallback-api.js",
   "./manifest.json"
 ];
