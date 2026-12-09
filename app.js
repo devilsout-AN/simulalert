@@ -23,6 +23,99 @@ let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatfor
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
 
+const ANIME_THEMES = {
+  "frieren": {
+    name: "1. Frieren: Beyond Journey’s End (Sage Slate)",
+    className: "anime-theme-frieren",
+    baseMode: "dark",
+    swatches: ["#0c1218", "#141f29", "#5ea19c"],
+    wallpaperUrl: "./wallpapers/frieren.jpg",
+    sourceUrl: "https://alphacoders.com/frieren-beyond-journeys-end-wallpapers"
+  },
+  "black-clover": {
+    name: "2. Black Clover (Anti-Magic Crimson)",
+    className: "anime-theme-black-clover",
+    baseMode: "dark",
+    swatches: ["#110b0d", "#1f1317", "#e11d48"],
+    wallpaperUrl: "./wallpapers/black-clover.jpg",
+    sourceUrl: "https://alphacoders.com/black-clover-wallpapers"
+  },
+  "fmab": {
+    name: "3. Fullmetal Alchemist: Brotherhood (Truth Brass)",
+    className: "anime-theme-fmab",
+    baseMode: "dark",
+    swatches: ["#140e0a", "#231811", "#d97706"],
+    wallpaperUrl: "./wallpapers/fmab.jpg",
+    sourceUrl: "https://alphacoders.com/fullmetal-alchemist-brotherhood-wallpapers"
+  },
+  "chainsaw-man": {
+    name: "4. Chainsaw Man (Public Safety Vermilion)",
+    className: "anime-theme-chainsaw-man",
+    baseMode: "dark",
+    swatches: ["#0c0a0b", "#191416", "#ef4444"],
+    wallpaperUrl: "./wallpapers/chainsaw-man.jpg",
+    sourceUrl: "https://4kwallpapers.com/chainsaw-man"
+  },
+  "aot": {
+    name: "5. Attack on Titan (Scout Emerald)",
+    className: "anime-theme-aot",
+    baseMode: "dark",
+    swatches: ["#0b120e", "#142119", "#16a34a"],
+    wallpaperUrl: "./wallpapers/aot.jpg",
+    sourceUrl: "https://4kwallpapers.com/attack-on-titan"
+  },
+  "dungeon-meshi": {
+    name: "6. Delicious in Dungeon (Feast Amber)",
+    className: "anime-theme-dungeon-meshi",
+    baseMode: "dark",
+    swatches: ["#13100a", "#211c12", "#eab308"],
+    wallpaperUrl: "./wallpapers/dungeon-meshi.jpg",
+    sourceUrl: "https://alphacoders.com/delicious-in-dungeon-wallpapers"
+  },
+  "demon-slayer": {
+    name: "7. Demon Slayer (Hinokami Flame)",
+    className: "anime-theme-demon-slayer",
+    baseMode: "dark",
+    swatches: ["#0d0d1a", "#18172e", "#f97316"],
+    wallpaperUrl: "./wallpapers/demon-slayer.jpg",
+    sourceUrl: "https://alphacoders.com/demon-slayer-kimetsu-no-yaiba-wallpapers"
+  },
+  "jjk": {
+    name: "8. Jujutsu Kaisen (Infinite Void Violet)",
+    className: "anime-theme-jjk",
+    baseMode: "dark",
+    swatches: ["#090918", "#12112b", "#8b5cf6"],
+    wallpaperUrl: "./wallpapers/jjk.jpg",
+    sourceUrl: "https://4kwallpapers.com/jujutsu-kaisen"
+  },
+  "dandadan": {
+    name: "9. DAN DA DAN (Turbo Spirit Cyan)",
+    className: "anime-theme-dandadan",
+    baseMode: "dark",
+    swatches: ["#0c0b16", "#171528", "#06b6d4"],
+    wallpaperUrl: "./wallpapers/dandadan.jpg",
+    sourceUrl: "https://wallpapercave.com/dan-da-dan-4k-wallpapers"
+  },
+  "evangelion": {
+    name: "10. Neon Genesis Evangelion (Unit-01 Violet)",
+    className: "anime-theme-evangelion",
+    baseMode: "dark",
+    swatches: ["#0c0916", "#171128", "#a855f7"],
+    wallpaperUrl: "./wallpapers/evangelion.jpg",
+    sourceUrl: "https://alphacoders.com/neon-genesis-evangelion-4k-wallpapers"
+  }
+};
+
+const ALL_ANIME_THEME_CLASSES = Object.values(ANIME_THEMES)
+  .map((tObj) => tObj.className)
+  .filter(Boolean);
+
+let isSignedInUser = false;
+let currentAnimeTheme = localStorage.getItem("simulalert_anime_theme") || "frieren";
+let wallpaperEnabled = JSON.parse(localStorage.getItem("simulalert_wallpaper_enabled") ?? "true");
+let wallpaperDim = localStorage.getItem("simulalert_wallpaper_dim") || "medium";
+let customWallpaperUrl = localStorage.getItem("simulalert_custom_wallpaper") || "";
+
 const PLATFORM_URLS = {
   "Crunchyroll": "https://www.crunchyroll.com/",
   "Netflix": "https://www.netflix.com/",
@@ -370,6 +463,128 @@ function updateOfflineBanner(reconnectedNotice = false) {
   }
 }
 
+function sanitizeImageUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("./") || trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch (_) {}
+  return "";
+}
+
+function applyWallpaperLayer() {
+  const preset = ANIME_THEMES[currentAnimeTheme] || ANIME_THEMES["frieren"];
+  const safeDim = ["light", "medium", "heavy"].includes(wallpaperDim) ? wallpaperDim : "medium";
+  document.body.setAttribute("data-wallpaper-dim", safeDim);
+
+  const chosenUrl = isSignedInUser
+    ? (sanitizeImageUrl(customWallpaperUrl) || sanitizeImageUrl(preset.wallpaperUrl))
+    : "";
+
+  const showWallpaper = Boolean(isSignedInUser && wallpaperEnabled && chosenUrl);
+  document.body.classList.toggle("wallpaper-off", !showWallpaper);
+
+  if (showWallpaper) {
+    document.body.style.setProperty("--wallpaper-image", `url("${chosenUrl.replace(/"/g, "%22")}")`);
+  } else {
+    document.body.style.setProperty("--wallpaper-image", "none");
+  }
+}
+
+function renderThemeSwatches(themeKey) {
+  const wrap = document.getElementById("theme-swatches");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const preset = ANIME_THEMES[themeKey] || ANIME_THEMES["frieren"];
+  (preset.swatches || []).forEach((hex) => {
+    const dot = document.createElement("span");
+    dot.className = "theme-swatch-dot";
+    dot.style.backgroundColor = hex;
+    wrap.appendChild(dot);
+  });
+}
+
+function syncPerkControlsUI() {
+  const select = document.getElementById("anime-theme-select");
+  const toggle = document.getElementById("wallpaper-toggle");
+  const dimSelect = document.getElementById("wallpaper-dim-select");
+  const customInput = document.getElementById("custom-wallpaper-url");
+
+  if (select) {
+    if (!select.options.length) {
+      Object.entries(ANIME_THEMES).forEach(([key, cfg]) => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = cfg.name;
+        select.appendChild(opt);
+      });
+    }
+    select.value = ANIME_THEMES[currentAnimeTheme] ? currentAnimeTheme : "frieren";
+  }
+
+  if (toggle) toggle.checked = Boolean(wallpaperEnabled);
+  if (dimSelect) dimSelect.value = wallpaperDim;
+  if (customInput) customInput.value = customWallpaperUrl;
+  renderThemeSwatches(currentAnimeTheme);
+}
+
+function applyActiveThemeState() {
+  document.body.classList.remove(...ALL_ANIME_THEME_CLASSES, "light-mode");
+
+  if (isSignedInUser && ANIME_THEMES[currentAnimeTheme]) {
+    const preset = ANIME_THEMES[currentAnimeTheme];
+    if (preset.className) {
+      document.body.classList.add(preset.className);
+    }
+    currentTheme = preset.baseMode || "dark";
+    localStorage.setItem("simulalert_theme", currentTheme);
+  } else if (currentTheme === "light") {
+    document.body.classList.add("light-mode");
+  }
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.textContent = currentTheme === "light" ? "🌙" : "☀️";
+
+  applyWallpaperLayer();
+  syncPerkControlsUI();
+}
+
+function setSignedInThemePerks(signedIn, cloudPrefs = null) {
+  isSignedInUser = Boolean(signedIn);
+
+  if (cloudPrefs && typeof cloudPrefs === "object") {
+    if (cloudPrefs.animeTheme && ANIME_THEMES[cloudPrefs.animeTheme]) {
+      currentAnimeTheme = cloudPrefs.animeTheme;
+      localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
+    }
+    if (typeof cloudPrefs.wallpaperEnabled === "boolean") {
+      wallpaperEnabled = cloudPrefs.wallpaperEnabled;
+      localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
+    }
+    if (cloudPrefs.wallpaperDim && ["light", "medium", "heavy"].includes(cloudPrefs.wallpaperDim)) {
+      wallpaperDim = cloudPrefs.wallpaperDim;
+      localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
+    }
+    if (typeof cloudPrefs.customWallpaperUrl === "string") {
+      customWallpaperUrl = cloudPrefs.customWallpaperUrl;
+      localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
+    }
+  }
+
+  if (!isSignedInUser) {
+    currentTheme = localStorage.getItem("simulalert_theme") || "dark";
+  }
+
+  applyActiveThemeState();
+}
+
+window.setSignedInThemePerks = setSignedInThemePerks;
+
 function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("simulalert_lang", lang);
@@ -390,10 +605,10 @@ function applyLanguage(lang) {
 function applyTheme(theme) {
   currentTheme = theme;
   localStorage.setItem("simulalert_theme", theme);
-  const isLight = theme === "light";
-  document.body.classList.toggle("light-mode", isLight);
-  const btn = document.getElementById("theme-toggle");
-  if (btn) btn.textContent = isLight ? "🌙" : "☀️";
+  if (isSignedInUser) {
+    isSignedInUser = false;
+  }
+  applyActiveThemeState();
 }
 
 function stripHtml(html) {
@@ -1187,7 +1402,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
             a.target = "_blank";
             a.rel = "noopener noreferrer";
             a.textContent = `${wl.label} ↗`;
-            a.style.cssText = "font-size:0.76rem; font-weight:700; color:#818cf8; background:rgba(99,102,241,0.14); border:1px solid rgba(99,102,241,0.35); padding:0.12rem 0.5rem; border-radius:6px; text-decoration:none;";
+            a.style.cssText = "font-size:0.76rem; font-weight:700; color:var(--primary); background:color-mix(in srgb, var(--primary) 14%, transparent); border:1px solid color-mix(in srgb, var(--primary) 35%, transparent); padding:0.12rem 0.5rem; border-radius:6px; text-decoration:none;";
             watchRow.appendChild(a);
           });
         } else {
@@ -1198,7 +1413,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
           fallbackA.target = "_blank";
           fallbackA.rel = "noopener noreferrer";
           fallbackA.textContent = t("search_streaming_for", { title: entry.seasonName });
-          fallbackA.style.cssText = "font-size:0.76rem; font-weight:600; color:#818cf8; text-decoration:underline;";
+          fallbackA.style.cssText = "font-size:0.76rem; font-weight:600; color:var(--primary); text-decoration:underline;";
           watchRow.appendChild(fallbackA);
         }
 
@@ -2171,6 +2386,50 @@ function initGridLayoutPicker() {
   applySavedGridMode(grid, btn, optionButtons, localStorage.getItem(STORAGE_KEY) || "auto", false);
 }
 
+function initAnimeThemePerksListeners() {
+  document.getElementById("anime-theme-select")?.addEventListener("change", (e) => {
+    if (!isSignedInUser) return;
+    currentAnimeTheme = ANIME_THEMES[e.target.value] ? e.target.value : "frieren";
+    localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
+    applyActiveThemeState();
+    window.SimulAlertSync?.schedulePush();
+  });
+
+  document.getElementById("wallpaper-toggle")?.addEventListener("change", (e) => {
+    if (!isSignedInUser) return;
+    wallpaperEnabled = Boolean(e.target.checked);
+    localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
+    applyWallpaperLayer();
+    window.SimulAlertSync?.schedulePush();
+  });
+
+  document.getElementById("wallpaper-dim-select")?.addEventListener("change", (e) => {
+    if (!isSignedInUser) return;
+    wallpaperDim = ["light", "medium", "heavy"].includes(e.target.value) ? e.target.value : "medium";
+    localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
+    applyWallpaperLayer();
+    window.SimulAlertSync?.schedulePush();
+  });
+
+  document.getElementById("custom-wallpaper-url")?.addEventListener("change", (e) => {
+    if (!isSignedInUser) return;
+    customWallpaperUrl = e.target.value.trim();
+    localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
+    applyWallpaperLayer();
+    window.SimulAlertSync?.schedulePush();
+  });
+
+  document.getElementById("clear-custom-wallpaper-btn")?.addEventListener("click", () => {
+    if (!isSignedInUser) return;
+    customWallpaperUrl = "";
+    localStorage.removeItem("simulalert_custom_wallpaper");
+    const input = document.getElementById("custom-wallpaper-url");
+    if (input) input.value = "";
+    applyWallpaperLayer();
+    window.SimulAlertSync?.schedulePush();
+  });
+}
+
 window.applySyncedStateFromCloud = function applySyncedStateFromCloud({ savedItems: cloudSaved, progressData: cloudProgress, prefs } = {}) {
   if (cloudSaved && typeof cloudSaved === "object") {
     savedItems = cloudSaved;
@@ -2182,9 +2441,30 @@ window.applySyncedStateFromCloud = function applySyncedStateFromCloud({ savedIte
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
 
-  if (prefs?.theme && (prefs.theme === "dark" || prefs.theme === "light") && prefs.theme !== currentTheme) {
-    applyTheme(prefs.theme);
+  if (prefs?.animeTheme && ANIME_THEMES[prefs.animeTheme]) {
+    currentAnimeTheme = prefs.animeTheme;
+    localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
   }
+  if (typeof prefs?.wallpaperEnabled === "boolean") {
+    wallpaperEnabled = prefs.wallpaperEnabled;
+    localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
+  }
+  if (prefs?.wallpaperDim && ["light", "medium", "heavy"].includes(prefs.wallpaperDim)) {
+    wallpaperDim = prefs.wallpaperDim;
+    localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
+  }
+  if (typeof prefs?.customWallpaperUrl === "string") {
+    customWallpaperUrl = prefs.customWallpaperUrl;
+    localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
+  }
+
+  if (prefs?.theme && (prefs.theme === "dark" || prefs.theme === "light") && prefs.theme !== currentTheme) {
+    currentTheme = prefs.theme;
+    localStorage.setItem("simulalert_theme", currentTheme);
+  }
+
+  applyActiveThemeState();
+
   if (prefs?.lang && I18N[prefs.lang] && prefs.lang !== currentLang) {
     const langSelect = document.getElementById("lang-select");
     if (langSelect) langSelect.value = prefs.lang;
@@ -2343,6 +2623,8 @@ function initApp() {
     langSelectEl.addEventListener("change", (e) => applyLanguage(e.target.value));
   }
 
+  initAnimeThemePerksListeners();
+
   window.addEventListener("offline", () => updateOfflineBanner(false));
   window.addEventListener("online", () => {
     updateOfflineBanner(true);
@@ -2356,7 +2638,7 @@ function initApp() {
 
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
-  applyTheme(currentTheme);
+  applyActiveThemeState();
   applyLanguage(currentLang);
   updateOfflineBanner(false);
   loadAnime("NOT_YET_RELEASED");
