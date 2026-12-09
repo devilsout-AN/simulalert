@@ -1,9 +1,9 @@
-// SimulAlert Cloud Auth & Two-Way Sync (Supabase)
+// MyAnimeAlert Cloud Auth & Two-Way Sync (Supabase)
 const SUPABASE_URL = "https://nwkikdsuuirkyhipkwsh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Zl66OJmA9Rv3z4bqr_t2Gw_EkLmZChT";
 const LAST_SYNCED_USER_KEY = "simulalert_last_synced_user_id";
 
-window.SimulAlertSync = (() => {
+window.MyAnimeAlertSync = (() => {
   let sb = null;
   let currentUser = null;
   let currentUsername = "";
@@ -143,7 +143,7 @@ window.SimulAlertSync = (() => {
         .maybeSingle();
 
       if (error) {
-        console.warn("SimulAlert sync pull error:", error.message);
+        console.warn("MyAnimeAlert sync pull error:", error.message);
         return;
       }
 
@@ -206,7 +206,7 @@ window.SimulAlertSync = (() => {
       renderAccountView();
       await pushNow(true);
     } catch (err) {
-      console.warn("SimulAlert sync pull failed:", err?.message || err);
+      console.warn("MyAnimeAlert sync pull failed:", err?.message || err);
     }
   }
 
@@ -234,10 +234,10 @@ window.SimulAlertSync = (() => {
       );
 
       if (error) {
-        console.warn("SimulAlert sync push error:", error.message);
+        console.warn("MyAnimeAlert sync push error:", error.message);
       }
     } catch (err) {
-      console.warn("SimulAlert sync push failed:", err?.message || err);
+      console.warn("MyAnimeAlert sync push failed:", err?.message || err);
     }
   }
 
@@ -320,7 +320,7 @@ window.SimulAlertSync = (() => {
     try {
       await sb.auth.signOut();
     } catch (err) {
-      console.warn("SimulAlert sign-out warning:", err?.message || err);
+      console.warn("MyAnimeAlert sign-out warning:", err?.message || err);
     }
     currentUser = null;
     currentUsername = "";
