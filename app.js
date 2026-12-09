@@ -21,119 +21,62 @@ let newsVisibleCount = 12;
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", selectedGenre = "ALL", searchQuery = "", sortBy = "POPULARITY";
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
-let currentWallpaperTheme = localStorage.getItem("simulalert_wallpaper_theme") || "none";
-const wallpaperMediaCache = new Map();
+let currentAnimeTheme = localStorage.getItem("simulalert_anime_theme") || "frieren";
+let wallpaperEnabled = JSON.parse(localStorage.getItem("simulalert_wallpaper_enabled") ?? "true");
+let wallpaperDim = localStorage.getItem("simulalert_wallpaper_dim") || "medium";
+let customWallpaperUrl = localStorage.getItem("simulalert_custom_wallpaper") || "";
+const animeArtworkCache = new Map();
 
-const ANIME_WALLPAPER_THEMES = {
-  none: {
-    searchTitle: "",
-    accentDark: "#818cf8",
-    accentHoverDark: "#6366f1",
-    accentLight: "#4f46e5",
-    accentHoverLight: "#4338ca",
-    tintDark: "rgba(9, 13, 22, 0.72)",
-    tintLight: "rgba(244, 246, 251, 0.78)",
-    fallbackGradient: "none"
-  },
-  dandadan: {
-    searchTitle: "DAN DA DAN",
-    accentDark: "#f43f5e",
-    accentHoverDark: "#e11d48",
-    accentLight: "#e11d48",
-    accentHoverLight: "#be123c",
-    tintDark: "rgba(24, 10, 26, 0.74)",
-    tintLight: "rgba(255, 241, 245, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 20%, rgba(244, 63, 94, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.22), transparent 55%)"
-  },
-  jujutsu: {
-    searchTitle: "Jujutsu Kaisen",
-    accentDark: "#a855f7",
-    accentHoverDark: "#9333ea",
-    accentLight: "#7e22ce",
-    accentHoverLight: "#6b21a8",
-    tintDark: "rgba(15, 10, 28, 0.75)",
-    tintLight: "rgba(248, 244, 255, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 25% 20%, rgba(168, 85, 247, 0.30), transparent 55%), radial-gradient(circle at 75% 80%, rgba(59, 130, 246, 0.20), transparent 55%)"
-  },
-  demon_slayer: {
-    searchTitle: "Demon Slayer: Kimetsu no Yaiba",
-    accentDark: "#38bdf8",
-    accentHoverDark: "#0284c7",
-    accentLight: "#0369a1",
-    accentHoverLight: "#075985",
-    tintDark: "rgba(7, 18, 32, 0.74)",
-    tintLight: "rgba(240, 249, 255, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.28), transparent 55%), radial-gradient(circle at 80% 70%, rgba(20, 184, 166, 0.22), transparent 55%)"
-  },
-  chainsaw_man: {
-    searchTitle: "Chainsaw Man",
-    accentDark: "#fb7185",
-    accentHoverDark: "#e11d48",
-    accentLight: "#be123c",
-    accentHoverLight: "#9f1239",
-    tintDark: "rgba(24, 9, 14, 0.76)",
-    tintLight: "rgba(255, 241, 242, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 22% 22%, rgba(251, 113, 133, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(249, 115, 22, 0.20), transparent 55%)"
-  },
-  frieren: {
+const ANIME_THEME_CONFIGS = {
+  "frieren": {
+    cssClass: "anime-theme-frieren",
     searchTitle: "Frieren: Beyond Journey's End",
-    accentDark: "#60a5fa",
-    accentHoverDark: "#3b82f6",
-    accentLight: "#2563eb",
-    accentHoverLight: "#1d4ed8",
-    tintDark: "rgba(10, 17, 30, 0.74)",
-    tintLight: "rgba(239, 246, 255, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 25% 20%, rgba(96, 165, 250, 0.26), transparent 55%), radial-gradient(circle at 75% 80%, rgba(167, 139, 250, 0.20), transparent 55%)"
+    fallbackBg: "radial-gradient(circle at 20% 20%, rgba(94, 161, 156, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.18), transparent 55%)"
   },
-  solo_leveling: {
-    searchTitle: "Solo Leveling",
-    accentDark: "#818cf8",
-    accentHoverDark: "#6366f1",
-    accentLight: "#4338ca",
-    accentHoverLight: "#3730a3",
-    tintDark: "rgba(9, 12, 28, 0.76)",
-    tintLight: "rgba(238, 242, 255, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 20%, rgba(129, 140, 248, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.20), transparent 55%)"
+  "black-clover": {
+    cssClass: "anime-theme-black-clover",
+    searchTitle: "Black Clover",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(225, 29, 72, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.16), transparent 55%)"
   },
-  attack_on_titan: {
+  "fmab": {
+    cssClass: "anime-theme-fmab",
+    searchTitle: "Fullmetal Alchemist: Brotherhood",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(217, 119, 6, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(185, 28, 28, 0.20), transparent 55%)"
+  },
+  "chainsaw-man": {
+    cssClass: "anime-theme-chainsaw-man",
+    searchTitle: "Chainsaw Man",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(239, 68, 68, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(234, 88, 12, 0.18), transparent 55%)"
+  },
+  "aot": {
+    cssClass: "anime-theme-aot",
     searchTitle: "Attack on Titan",
-    accentDark: "#f59e0b",
-    accentHoverDark: "#d97706",
-    accentLight: "#b45309",
-    accentHoverLight: "#92400e",
-    tintDark: "rgba(20, 14, 9, 0.76)",
-    tintLight: "rgba(255, 251, 235, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 25%, rgba(245, 158, 11, 0.26), transparent 55%), radial-gradient(circle at 80% 75%, rgba(220, 38, 38, 0.20), transparent 55%)"
+    fallbackBg: "radial-gradient(circle at 20% 25%, rgba(22, 163, 74, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(180, 83, 9, 0.18), transparent 55%)"
   },
-  one_piece: {
-    searchTitle: "ONE PIECE",
-    accentDark: "#ef4444",
-    accentHoverDark: "#dc2626",
-    accentLight: "#b91c1c",
-    accentHoverLight: "#991b1b",
-    tintDark: "rgba(22, 11, 12, 0.74)",
-    tintLight: "rgba(254, 242, 242, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 20%, rgba(239, 68, 68, 0.26), transparent 55%), radial-gradient(circle at 80% 75%, rgba(250, 204, 21, 0.20), transparent 55%)"
+  "dungeon-meshi": {
+    cssClass: "anime-theme-dungeon-meshi",
+    searchTitle: "Delicious in Dungeon",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(234, 179, 8, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(101, 163, 13, 0.18), transparent 55%)"
   },
-  spy_x_family: {
-    searchTitle: "SPY x FAMILY",
-    accentDark: "#f472b6",
-    accentHoverDark: "#ec4899",
-    accentLight: "#db2777",
-    accentHoverLight: "#be185d",
-    tintDark: "rgba(24, 13, 24, 0.74)",
-    tintLight: "rgba(253, 242, 248, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 20%, rgba(244, 114, 182, 0.26), transparent 55%), radial-gradient(circle at 80% 75%, rgba(74, 222, 128, 0.18), transparent 55%)"
+  "demon-slayer": {
+    cssClass: "anime-theme-demon-slayer",
+    searchTitle: "Demon Slayer: Kimetsu no Yaiba",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(249, 115, 22, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(139, 92, 246, 0.20), transparent 55%)"
   },
-  cyberpunk: {
-    searchTitle: "Cyberpunk: Edgerunners",
-    accentDark: "#22d3ee",
-    accentHoverDark: "#06b6d4",
-    accentLight: "#0e7490",
-    accentHoverLight: "#155e75",
-    tintDark: "rgba(10, 14, 28, 0.75)",
-    tintLight: "rgba(236, 254, 255, 0.80)",
-    fallbackGradient: "radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(232, 121, 249, 0.22), transparent 55%)"
+  "jjk": {
+    cssClass: "anime-theme-jjk",
+    searchTitle: "Jujutsu Kaisen",
+    fallbackBg: "radial-gradient(circle at 22% 20%, rgba(139, 92, 246, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(59, 130, 246, 0.20), transparent 55%)"
+  },
+  "dandadan": {
+    cssClass: "anime-theme-dandadan",
+    searchTitle: "DAN DA DAN",
+    fallbackBg: "radial-gradient(circle at 20% 20%, rgba(6, 182, 212, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.20), transparent 55%)"
+  },
+  "evangelion": {
+    cssClass: "anime-theme-evangelion",
+    searchTitle: "Neon Genesis Evangelion",
+    fallbackBg: "radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(132, 204, 22, 0.20), transparent 55%)"
   }
 };
 
@@ -481,22 +424,29 @@ function applyLanguage(lang) {
   if (currentTab === "news" && newsCache.length > 0) renderNewsList(newsCache);
 }
 
-function syncThemePaletteAndTint() {
-  const cfg = ANIME_WALLPAPER_THEMES[currentWallpaperTheme] || ANIME_WALLPAPER_THEMES.none;
-  const isLight = currentTheme === "light";
-  const accent = isLight ? cfg.accentLight : cfg.accentDark;
-  const accentHover = isLight ? cfg.accentHoverLight : cfg.accentHoverDark;
-  const tint = isLight ? cfg.tintLight : cfg.tintDark;
-
-  document.documentElement.style.setProperty("--primary", accent);
-  document.documentElement.style.setProperty("--primary-hover", accentHover);
-  document.documentElement.style.setProperty("--wallpaper-tint", tint);
+function applyTheme(theme) {
+  currentTheme = theme;
+  localStorage.setItem("simulalert_theme", theme);
+  const isLight = theme === "light";
+  document.body.classList.toggle("light-mode", isLight);
+  const btn = document.getElementById("theme-toggle");
+  if (btn) btn.textContent = isLight ? "🌙" : "☀️";
 }
 
-async function resolveThemeArtwork(themeKey, cfg) {
-  if (!cfg.searchTitle) return "";
-  if (wallpaperMediaCache.has(themeKey)) {
-    return wallpaperMediaCache.get(themeKey);
+function applyWallpaperDim(dimLevel) {
+  const valid = ["light", "medium", "heavy"].includes(dimLevel) ? dimLevel : "medium";
+  wallpaperDim = valid;
+  localStorage.setItem("simulalert_wallpaper_dim", valid);
+  document.body.setAttribute("data-wallpaper-dim", valid);
+  const sel = document.getElementById("wallpaper-dim-select");
+  if (sel) sel.value = valid;
+}
+
+async function resolveAnimeThemeArtwork(themeKey) {
+  const cfg = ANIME_THEME_CONFIGS[themeKey];
+  if (!cfg) return "";
+  if (animeArtworkCache.has(themeKey)) {
+    return animeArtworkCache.get(themeKey);
   }
   try {
     const query = `query ($search: String) {
@@ -510,58 +460,62 @@ async function resolveThemeArtwork(themeKey, cfg) {
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ query, variables: { search: cfg.searchTitle } })
     }, 6000);
-    if (!res.ok) throw new Error("AniList banner " + res.status);
+    if (!res.ok) throw new Error("AniList artwork " + res.status);
     const json = await res.json();
     const media = json.data?.Media;
     const url = media?.bannerImage || media?.coverImage?.extraLarge || "";
-    wallpaperMediaCache.set(themeKey, url);
+    animeArtworkCache.set(themeKey, url);
     return url;
   } catch (_) {
     return "";
   }
 }
 
-async function applyWallpaperTheme(themeKey) {
-  const key = ANIME_WALLPAPER_THEMES[themeKey] ? themeKey : "none";
-  currentWallpaperTheme = key;
-  localStorage.setItem("simulalert_wallpaper_theme", key);
+async function applyAnimeThemeAndWallpaper(themeKey, enabled = wallpaperEnabled, customUrl = customWallpaperUrl) {
+  const key = ANIME_THEME_CONFIGS[themeKey] ? themeKey : "frieren";
+  currentAnimeTheme = key;
+  wallpaperEnabled = Boolean(enabled);
+  customWallpaperUrl = String(customUrl || "").trim();
 
-  const cfg = ANIME_WALLPAPER_THEMES[key];
-  const selectEl = document.getElementById("wallpaper-theme-select");
-  const bgEl = document.getElementById("anime-wallpaper-bg");
+  localStorage.setItem("simulalert_anime_theme", key);
+  localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
+  localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
+
+  Object.values(ANIME_THEME_CONFIGS).forEach((c) => {
+    document.body.classList.remove(c.cssClass);
+  });
+  document.body.classList.add(ANIME_THEME_CONFIGS[key].cssClass);
+
+  const selectEl = document.getElementById("anime-theme-select");
   if (selectEl) selectEl.value = key;
 
-  syncThemePaletteAndTint();
+  const toggleBtn = document.getElementById("wallpaper-toggle-btn");
+  if (toggleBtn) {
+    toggleBtn.classList.toggle("active", wallpaperEnabled);
+    toggleBtn.title = wallpaperEnabled ? "Wallpaper: On (click to turn off)" : "Wallpaper: Off (click to turn on)";
+  }
 
-  if (!bgEl) return;
-
-  if (key === "none") {
-    bgEl.style.backgroundImage = "";
-    bgEl.classList.remove("active", "gradient-only");
+  if (!wallpaperEnabled) {
+    document.body.classList.add("wallpaper-off");
+    document.documentElement.style.setProperty("--wallpaper-image", "none");
     return;
   }
 
-  bgEl.classList.add("active");
-  bgEl.style.backgroundImage = cfg.fallbackGradient || "none";
-  bgEl.classList.add("gradient-only");
+  document.body.classList.remove("wallpaper-off");
 
-  const imageUrl = await resolveThemeArtwork(key, cfg);
-  if (currentWallpaperTheme !== key) return;
-
-  if (imageUrl) {
-    bgEl.style.backgroundImage = `url("${imageUrl}")`;
-    bgEl.classList.remove("gradient-only");
+  if (customWallpaperUrl) {
+    document.documentElement.style.setProperty("--wallpaper-image", `url("${customWallpaperUrl}")`);
+    return;
   }
-}
 
-function applyTheme(theme) {
-  currentTheme = theme;
-  localStorage.setItem("simulalert_theme", theme);
-  const isLight = theme === "light";
-  document.body.classList.toggle("light-mode", isLight);
-  const btn = document.getElementById("theme-toggle");
-  if (btn) btn.textContent = isLight ? "🌙" : "☀️";
-  syncThemePaletteAndTint();
+  const fetchedUrl = await resolveAnimeThemeArtwork(key);
+  if (currentAnimeTheme !== key || !wallpaperEnabled || customWallpaperUrl) return;
+
+  if (fetchedUrl) {
+    document.documentElement.style.setProperty("--wallpaper-image", `url("${fetchedUrl}")`);
+  } else {
+    document.documentElement.style.setProperty("--wallpaper-image", ANIME_THEME_CONFIGS[key].fallbackBg || "none");
+  }
 }
 
 function stripHtml(html) {
@@ -1591,11 +1545,18 @@ window.applySyncedStateFromCloud = ({ savedItems: remoteSaved, progressData: rem
     progressData = remoteProgress;
     localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
   }
+  if (prefs?.wallpaperDim) {
+    applyWallpaperDim(prefs.wallpaperDim);
+  }
+  if (prefs?.animeTheme || typeof prefs?.wallpaperEnabled === "boolean" || typeof prefs?.customWallpaperUrl === "string") {
+    applyAnimeThemeAndWallpaper(
+      prefs.animeTheme || currentAnimeTheme,
+      typeof prefs.wallpaperEnabled === "boolean" ? prefs.wallpaperEnabled : wallpaperEnabled,
+      typeof prefs.customWallpaperUrl === "string" ? prefs.customWallpaperUrl : customWallpaperUrl
+    );
+  }
   if (prefs?.theme && prefs.theme !== currentTheme) {
     applyTheme(prefs.theme);
-  }
-  if (prefs?.wallpaperTheme && prefs.wallpaperTheme !== currentWallpaperTheme) {
-    applyWallpaperTheme(prefs.wallpaperTheme);
   }
   if (prefs?.lang && prefs.lang !== currentLang) {
     const langSelectEl = document.getElementById("lang-select");
@@ -2267,8 +2228,18 @@ function initApp() {
     window.MyAnimeAlertSync?.schedulePush();
   });
 
-  document.getElementById("wallpaper-theme-select")?.addEventListener("change", (e) => {
-    applyWallpaperTheme(e.target.value);
+  document.getElementById("anime-theme-select")?.addEventListener("change", (e) => {
+    applyAnimeThemeAndWallpaper(e.target.value, wallpaperEnabled, customWallpaperUrl);
+    window.MyAnimeAlertSync?.schedulePush();
+  });
+
+  document.getElementById("wallpaper-toggle-btn")?.addEventListener("click", () => {
+    applyAnimeThemeAndWallpaper(currentAnimeTheme, !wallpaperEnabled, customWallpaperUrl);
+    window.MyAnimeAlertSync?.schedulePush();
+  });
+
+  document.getElementById("wallpaper-dim-select")?.addEventListener("change", (e) => {
+    applyWallpaperDim(e.target.value);
     window.MyAnimeAlertSync?.schedulePush();
   });
 
@@ -2294,7 +2265,8 @@ function initApp() {
 
   syncWishlistCountUI();
   applyTheme(currentTheme);
-  applyWallpaperTheme(currentWallpaperTheme);
+  applyWallpaperDim(wallpaperDim);
+  applyAnimeThemeAndWallpaper(currentAnimeTheme, wallpaperEnabled, customWallpaperUrl);
   applyLanguage(currentLang);
   updateOfflineBanner(false);
   window.MyAnimeAlertSync?.init();
