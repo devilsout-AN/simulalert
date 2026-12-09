@@ -10,6 +10,13 @@
   --primary-hover: #4f46e5;
   --border: rgba(148, 163, 184, 0.16);
   --shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+
+  /* Wallpaper & Scrim Layer Variables */
+  --wallpaper-image: none;
+  --wallpaper-scrim-top: rgba(11, 15, 25, 0.72);
+  --wallpaper-scrim-bottom: rgba(11, 15, 25, 0.84);
+  --wallpaper-blur: 2px;
+  --wallpaper-opacity: 0.48;
 }
 
 body.light-mode {
@@ -23,6 +30,179 @@ body.light-mode {
   --primary-hover: #4338ca;
   --border: rgba(15, 23, 42, 0.12);
   --shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  --wallpaper-scrim-top: rgba(244, 246, 251, 0.76);
+  --wallpaper-scrim-bottom: rgba(244, 246, 251, 0.88);
+}
+
+/* 1. Frieren: Beyond Journey’s End — Aureole & Sage Slate */
+body.anime-theme-frieren {
+  --bg: #0c1218;
+  --surface: #141f29;
+  --surface-elevated: #1c2b38;
+  --text: #f3f7fa;
+  --text-muted: #9eb3c4;
+  --desc-text: #d7e3ec;
+  --primary: #5ea19c;
+  --primary-hover: #498782;
+  --border: rgba(158, 179, 196, 0.22);
+  --shadow: 0 12px 28px rgba(8, 16, 24, 0.5);
+}
+
+/* 2. Black Clover — Anti-Magic Crimson & Obsidian */
+body.anime-theme-black-clover {
+  --bg: #110b0d;
+  --surface: #1f1317;
+  --surface-elevated: #2c1a20;
+  --text: #fff5f6;
+  --text-muted: #d4a3aa;
+  --desc-text: #f3d2d7;
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --border: rgba(244, 63, 94, 0.24);
+  --shadow: 0 12px 28px rgba(38, 7, 15, 0.52);
+}
+
+/* 3. Fullmetal Alchemist: Brotherhood — Truth Gate Crimson & Brass */
+body.anime-theme-fmab {
+  --bg: #140e0a;
+  --surface: #231811;
+  --surface-elevated: #312117;
+  --text: #fff8f0;
+  --text-muted: #d6b28c;
+  --desc-text: #f3dfc6;
+  --primary: #d97706;
+  --primary-hover: #b45309;
+  --border: rgba(217, 119, 6, 0.26);
+  --shadow: 0 12px 28px rgba(36, 20, 8, 0.52);
+}
+
+/* 4. Chainsaw Man — Public Safety Noir & Chainsaw Vermilion */
+body.anime-theme-chainsaw-man {
+  --bg: #0c0a0b;
+  --surface: #191416;
+  --surface-elevated: #261d20;
+  --text: #fafafa;
+  --text-muted: #c9a6ab;
+  --desc-text: #ebd4d8;
+  --primary: #ef4444;
+  --primary-hover: #dc2626;
+  --border: rgba(239, 68, 68, 0.24);
+  --shadow: 0 12px 28px rgba(28, 8, 11, 0.55);
+}
+
+/* 5. Attack on Titan — Paradis Dusk & Scout Emerald */
+body.anime-theme-aot {
+  --bg: #0b120e;
+  --surface: #142119;
+  --surface-elevated: #1d2f24;
+  --text: #f2f7f4;
+  --text-muted: #9eb9a8;
+  --desc-text: #d3e3d8;
+  --primary: #16a34a;
+  --primary-hover: #15803d;
+  --border: rgba(34, 197, 94, 0.22);
+  --shadow: 0 12px 28px rgba(8, 22, 14, 0.52);
+}
+
+/* 6. Delicious in Dungeon — Dungeon Feast Amber & Moss */
+body.anime-theme-dungeon-meshi {
+  --bg: #13100a;
+  --surface: #211c12;
+  --surface-elevated: #2e2618;
+  --text: #fffbeb;
+  --text-muted: #cbb784;
+  --desc-text: #efe1bc;
+  --primary: #eab308;
+  --primary-hover: #ca8a04;
+  --border: rgba(234, 179, 8, 0.24);
+  --shadow: 0 12px 28px rgba(32, 24, 8, 0.5);
+}
+
+/* 7. Demon Slayer — Hinokami Flame & Wisteria Night */
+body.anime-theme-demon-slayer {
+  --bg: #0d0d1a;
+  --surface: #18172e;
+  --surface-elevated: #222140;
+  --text: #faf8ff;
+  --text-muted: #b3add4;
+  --desc-text: #dfdcf2;
+  --primary: #f97316;
+  --primary-hover: #ea580c;
+  --border: rgba(249, 115, 22, 0.25);
+  --shadow: 0 12px 28px rgba(18, 15, 42, 0.55);
+}
+
+/* 8. Jujutsu Kaisen — Infinite Void Indigo & Cursed Violet */
+body.anime-theme-jjk {
+  --bg: #090918;
+  --surface: #12112b;
+  --surface-elevated: #1b193d;
+  --text: #f5f3ff;
+  --text-muted: #a69fd4;
+  --desc-text: #dcd7f7;
+  --primary: #8b5cf6;
+  --primary-hover: #7c3aed;
+  --border: rgba(139, 92, 246, 0.25);
+  --shadow: 0 12px 28px rgba(16, 12, 46, 0.55);
+}
+
+/* 9. DAN DA DAN — Turbo Spirit & Occult Neon */
+body.anime-theme-dandadan {
+  --bg: #0c0b16;
+  --surface: #171528;
+  --surface-elevated: #221f3b;
+  --text: #f8fafc;
+  --text-muted: #9ad8e8;
+  --desc-text: #d7eef5;
+  --primary: #06b6d4;
+  --primary-hover: #0891b2;
+  --border: rgba(6, 182, 212, 0.26);
+  --shadow: 0 12px 28px rgba(14, 12, 34, 0.55);
+}
+
+/* 10. Neon Genesis Evangelion — Unit-01 Violet & Nerv Acid Green */
+body.anime-theme-evangelion {
+  --bg: #0c0916;
+  --surface: #171128;
+  --surface-elevated: #22193b;
+  --text: #f7f5ff;
+  --text-muted: #b6d8a8;
+  --desc-text: #dcf0d4;
+  --primary: #a855f7;
+  --primary-hover: #9333ea;
+  --border: rgba(168, 85, 247, 0.26);
+  --shadow: 0 12px 28px rgba(18, 10, 38, 0.56);
+}
+
+/* Wallpaper Dimming Levels */
+body[data-wallpaper-dim="light"] {
+  --wallpaper-scrim-top: rgba(11, 15, 25, 0.56);
+  --wallpaper-scrim-bottom: rgba(11, 15, 25, 0.68);
+}
+
+body[data-wallpaper-dim="medium"] {
+  --wallpaper-scrim-top: rgba(11, 15, 25, 0.72);
+  --wallpaper-scrim-bottom: rgba(11, 15, 25, 0.84);
+}
+
+body[data-wallpaper-dim="heavy"] {
+  --wallpaper-scrim-top: rgba(11, 15, 25, 0.84);
+  --wallpaper-scrim-bottom: rgba(11, 15, 25, 0.93);
+}
+
+body.light-mode[data-wallpaper-dim="light"] {
+  --wallpaper-scrim-top: rgba(244, 246, 251, 0.62);
+  --wallpaper-scrim-bottom: rgba(244, 246, 251, 0.74);
+}
+
+body.light-mode[data-wallpaper-dim="medium"] {
+  --wallpaper-scrim-top: rgba(244, 246, 251, 0.76);
+  --wallpaper-scrim-bottom: rgba(244, 246, 251, 0.88);
+}
+
+body.light-mode[data-wallpaper-dim="heavy"] {
+  --wallpaper-scrim-top: rgba(244, 246, 251, 0.86);
+  --wallpaper-scrim-bottom: rgba(244, 246, 251, 0.94);
 }
 
 * {
@@ -37,7 +217,32 @@ body {
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  position: relative;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Layered Wallpaper + Scrim Behind App Content */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, var(--wallpaper-scrim-top) 0%, var(--wallpaper-scrim-bottom) 100%),
+    var(--wallpaper-image);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  filter: blur(var(--wallpaper-blur));
+  transform: scale(1.03);
+  opacity: var(--wallpaper-opacity);
+  transition: opacity 0.3s ease, background-image 0.3s ease;
+}
+
+body.wallpaper-off::before {
+  background-image: none;
+  opacity: 0;
 }
 
 body.has-offline-banner {
@@ -75,13 +280,9 @@ body.has-offline-banner {
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(11, 15, 25, 0.85);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
-}
-
-body.light-mode .navbar {
-  background: rgba(255, 255, 255, 0.88);
 }
 
 body.has-offline-banner .navbar {
@@ -125,7 +326,7 @@ body.has-offline-banner .navbar {
 .tabs {
   display: flex;
   gap: 0.4rem;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   padding: 0.25rem;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -163,7 +364,7 @@ body.has-offline-banner .navbar {
 
 .pref-controls select,
 .icon-btn {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -187,7 +388,7 @@ body.has-offline-banner .navbar {
 .account-btn.signed-in {
   border-color: rgba(16, 185, 129, 0.55);
   color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
+  background: rgba(16, 185, 129, 0.14);
 }
 
 /* Grid Layout Picker Popover */
@@ -206,8 +407,8 @@ body.has-offline-banner .navbar {
 
 .grid-icon-btn.has-custom-grid {
   border-color: var(--primary);
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.14);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 .grid-layout-menu {
@@ -265,18 +466,14 @@ body.has-offline-banner .navbar {
 
 .hero-pill {
   display: inline-block;
-  background: rgba(99, 102, 241, 0.14);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-}
-
-body.light-mode .hero-pill {
-  color: var(--primary);
 }
 
 .hero h2 {
@@ -296,7 +493,8 @@ body.light-mode .hero-pill {
 .filter-bar {
   margin: 0.75rem 1.25rem 1.25rem;
   padding: 0.85rem 1.25rem;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
@@ -547,7 +745,8 @@ body.is-standalone-app #anime-view .anime-grid {
 }
 
 .card {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
@@ -560,7 +759,7 @@ body.is-standalone-app #anime-view .anime-grid {
 
 .card:hover {
   transform: translateY(-3px);
-  border-color: rgba(99, 102, 241, 0.5);
+  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
 }
 
 .poster-wrap {
@@ -624,7 +823,7 @@ body.is-standalone-app #anime-view .anime-grid {
 }
 
 .card-title:hover {
-  color: #818cf8;
+  color: var(--primary);
 }
 
 .meta {
@@ -656,8 +855,8 @@ body.is-standalone-app #anime-view .anime-grid {
 }
 
 .alert-pill-date {
-  background: rgba(99, 102, 241, 0.18);
-  color: #a5b4fc;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--text);
 }
 
 /* Progress Controls */
@@ -841,7 +1040,8 @@ body.is-standalone-app #anime-view .anime-grid {
 
 /* Top 10 Sidebar */
 .top-sidebar {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 1.1rem;
@@ -963,7 +1163,8 @@ body.is-standalone-app #anime-view .anime-grid {
 .news-card {
   text-decoration: none;
   color: var(--text);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
@@ -1001,8 +1202,8 @@ body.is-standalone-app #anime-view .anime-grid {
 }
 
 .news-source-pill {
-  background: rgba(99, 102, 241, 0.16);
-  color: #818cf8;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--text);
   font-weight: 700;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
@@ -1212,9 +1413,9 @@ body.is-standalone-app #anime-view .anime-grid {
   border-color: var(--primary);
 }
 
-/* Cloud Auth Modal */
+/* Cloud Auth Modal & Member Perks */
 .auth-modal-card {
-  max-width: 440px;
+  max-width: 460px;
 }
 
 .auth-heading {
@@ -1274,16 +1475,19 @@ body.is-standalone-app #anime-view .anime-grid {
   color: var(--text-muted);
 }
 
-.auth-field input {
+.auth-field input,
+.perk-select {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 0.58rem 0.75rem;
-  font-size: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.88rem;
+  width: 100%;
 }
 
-.auth-field input:focus {
+.auth-field input:focus,
+.perk-select:focus {
   outline: 2px solid var(--primary);
   outline-offset: -1px;
 }
@@ -1293,16 +1497,99 @@ body.is-standalone-app #anime-view .anime-grid {
   margin-top: 0.25rem;
 }
 
+.perk-locked-note {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  font-size: 0.8rem;
+  color: var(--desc-text);
+}
+
 .auth-account-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.perk-section {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.88rem;
+  gap: 0.75rem;
   margin-bottom: 0.9rem;
+}
+
+.perk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.perk-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.perk-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+.theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.theme-swatch-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+}
+
+.wallpaper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.wallpaper-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wallpaper-dim-field {
+  flex: 1 1 170px;
+}
+
+.custom-wallpaper-row {
+  display: flex;
+  gap: 0.45rem;
 }
 
 .auth-logged-in-actions {
