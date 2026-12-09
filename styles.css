@@ -1603,3 +1603,12 @@ body.is-standalone-app #anime-view .anime-grid {
   color: var(--text-muted);
   min-height: 1.1em;
 }
+
+body.is-standalone-app .top-10-sidebar {
+  position: static;
+  top: auto;
+  bottom: auto;
+  order: 99;
+  margin-top: auto;
+  align-self: stretch;
+}
