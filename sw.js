@@ -1,4 +1,4 @@
-const CACHE_VERSION = "simulalert-v5";
+const CACHE_VERSION = "myanimealert-v6";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const POSTER_CACHE = `${CACHE_VERSION}-posters`;
 const API_CACHE = `${CACHE_VERSION}-api`;
