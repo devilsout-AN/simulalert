@@ -118,7 +118,8 @@ window.MyAnimeAlertSync = (() => {
     modal.classList.remove("hidden");
   }
 
-  function closeAuthModal() {
+  async function closeAuthModal() {
+    const wasRecovery = isPasswordRecoveryActive;
     isPasswordRecoveryActive = false;
     const newPassEl = document.getElementById("auth-new-password");
     const confirmPassEl = document.getElementById("auth-confirm-password");
@@ -126,6 +127,19 @@ window.MyAnimeAlertSync = (() => {
     if (confirmPassEl) confirmPassEl.value = "";
     document.getElementById("auth-modal")?.classList.add("hidden");
     setStatusText("");
+
+    if (wasRecovery && sb) {
+      try {
+        await sb.auth.signOut();
+      } catch (_) {}
+      currentUser = null;
+      currentUsername = "";
+      if (typeof window.setSignedInThemePerks === "function") {
+        window.setSignedInThemePerks(false);
+      }
+      updateNavbarAccountUI();
+    }
+
     renderAccountView();
   }
 
