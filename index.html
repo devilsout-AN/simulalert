@@ -14,8 +14,6 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="anime-wallpaper-bg" class="anime-wallpaper-bg" aria-hidden="true"></div>
-
   <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
     <span data-i18n="offline_banner">📡 You're offline — showing cached shows, posters & your saved wishlist.</span>
   </div>
@@ -35,18 +33,23 @@
         </nav>
 
         <div class="pref-controls">
-          <select id="wallpaper-theme-select" aria-label="Anime Wallpaper Theme" title="Anime Wallpaper Theme">
-            <option value="none">🖼️ Theme: Default</option>
-            <option value="dandadan">⚡ DAN DA DAN</option>
-            <option value="jujutsu">👁️ Jujutsu Kaisen</option>
-            <option value="demon_slayer">🌊 Demon Slayer</option>
-            <option value="chainsaw_man">🪚 Chainsaw Man</option>
+          <select id="anime-theme-select" aria-label="Anime Theme" title="Anime Theme & Wallpaper">
             <option value="frieren">🪄 Frieren</option>
-            <option value="solo_leveling">⚔️ Solo Leveling</option>
-            <option value="attack_on_titan">🗡️ Attack on Titan</option>
-            <option value="one_piece">🏴‍☠️ One Piece</option>
-            <option value="spy_x_family">🕵️ SPY x FAMILY</option>
-            <option value="cyberpunk">🌃 Cyberpunk: Edgerunners</option>
+            <option value="black-clover">🍀 Black Clover</option>
+            <option value="fmab">⚗️ FMAB</option>
+            <option value="chainsaw-man">🪚 Chainsaw Man</option>
+            <option value="aot">🗡️ Attack on Titan</option>
+            <option value="dungeon-meshi">🍲 Delicious in Dungeon</option>
+            <option value="demon-slayer">🌊 Demon Slayer</option>
+            <option value="jjk">👁️ Jujutsu Kaisen</option>
+            <option value="dandadan">⚡ DAN DA DAN</option>
+            <option value="evangelion">🤖 Evangelion</option>
+          </select>
+          <button id="wallpaper-toggle-btn" class="icon-btn" type="button" aria-label="Toggle wallpaper" title="Toggle Anime Wallpaper">🖼️</button>
+          <select id="wallpaper-dim-select" aria-label="Wallpaper Dimming" title="Wallpaper Dimming">
+            <option value="light">Dim: Light</option>
+            <option value="medium">Dim: Medium</option>
+            <option value="heavy">Dim: Heavy</option>
           </select>
           <select id="lang-select" aria-label="Language" title="Language">
             <option value="en">🌐 EN</option>
