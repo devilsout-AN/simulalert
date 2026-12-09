@@ -62,7 +62,7 @@
             </div>
           </div>
           <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
-          <button id="account-btn" type="button" class="icon-btn account-btn" title="Sign in to sync wishlist & progress">
+          <button id="account-btn" type="button" class="icon-btn account-btn" title="Sign in to sync wishlist, progress & anime themes">
             <span>☁️</span>
             <span id="account-btn-label">Sign In</span>
           </button>
@@ -186,7 +186,7 @@
     <div class="modal-card auth-modal-card">
       <button class="modal-close" id="auth-modal-close" aria-label="Close account modal">✕</button>
       <h2 id="auth-modal-title" class="auth-heading">☁️ SimulAlert Cloud Sync</h2>
-      <p class="auth-subtext">Sync your wishlist, watched episodes, and preferences across devices.</p>
+      <p class="auth-subtext">Sync your wishlist, watched episodes, anime themes, and wallpapers across devices.</p>
 
       <div id="auth-logged-out-view">
         <div class="auth-tabs" role="tablist">
@@ -213,6 +213,10 @@
 
           <button id="auth-submit-btn" type="submit" class="wish-btn auth-submit-btn">Sign In</button>
         </form>
+
+        <div class="perk-locked-note">
+          ✨ <strong>Member Perk:</strong> Sign up or sign in to unlock 10 anime-inspired themes & background wallpapers.
+        </div>
       </div>
 
       <div id="auth-logged-in-view" class="hidden">
@@ -220,6 +224,45 @@
           <div><strong>Account:</strong> <span id="account-username-display"></span></div>
           <div><strong>Email:</strong> <span id="account-email-display"></span></div>
         </div>
+
+        <div class="perk-section">
+          <div class="perk-header">
+            <span class="perk-title">🎨 Anime Theme Pack (10 Themes)</span>
+            <span class="perk-badge">Member Perk</span>
+          </div>
+
+          <div class="auth-field">
+            <label for="anime-theme-select">Anime Theme Preset</label>
+            <select id="anime-theme-select" class="perk-select"></select>
+          </div>
+
+          <div id="theme-swatches" class="theme-swatches" aria-hidden="true"></div>
+
+          <div class="wallpaper-controls">
+            <label class="wallpaper-toggle-label">
+              <input id="wallpaper-toggle" type="checkbox" checked />
+              <span>Show Theme Wallpaper</span>
+            </label>
+
+            <div class="auth-field wallpaper-dim-field">
+              <label for="wallpaper-dim-select">Wallpaper Dimming</label>
+              <select id="wallpaper-dim-select" class="perk-select">
+                <option value="light">Subtle (58% scrim)</option>
+                <option value="medium" selected>Balanced (74% scrim)</option>
+                <option value="heavy">High Contrast (86% scrim)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="custom-wallpaper-url">Custom Wallpaper Image URL (Optional)</label>
+            <div class="custom-wallpaper-row">
+              <input id="custom-wallpaper-url" type="url" placeholder="https://... or ./wallpapers/custom.jpg" />
+              <button id="clear-custom-wallpaper-btn" type="button" class="secondary-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
         <div class="auth-logged-in-actions">
           <button id="auth-sync-now-btn" type="button" class="secondary-btn">↻ Sync Now</button>
           <button id="auth-signout-btn" type="button" class="secondary-btn">Sign Out</button>
