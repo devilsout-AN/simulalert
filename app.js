@@ -316,6 +316,7 @@ function updateEpisodeProgress(id, delta, modalOpenId = null) {
     progressData[id] = nextVal;
   }
   localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
+  window.MyAnimeAlertSync?.schedulePush();
   renderAnime();
   if (modalOpenId !== null) openModal(modalOpenId);
 }
@@ -608,12 +609,13 @@ function adaptKitsuFallbackItem(item, status) {
 }
 
 async function fetchKitsuFallback(status, page = 1) {
-  if (!window.SimulAlertFallback || typeof window.SimulAlertFallback.fetchAnime !== "function") {
+  const fallbackApi = window.MyAnimeAlertFallback || window.SimulAlertFallback;
+  if (!fallbackApi || typeof fallbackApi.fetchAnime !== "function") {
     throw new Error("Kitsu fallback unavailable");
   }
   const limit = 20;
   const offset = Math.max(0, (Number(page) - 1) * limit);
-  const rawItems = await window.SimulAlertFallback.fetchAnime({
+  const rawItems = await fallbackApi.fetchAnime({
     status,
     search: searchQuery,
     sort: sortBy,
@@ -1371,6 +1373,11 @@ function findAnimeById(id) {
     || savedItems[id];
 }
 
+function syncWishlistCountUI() {
+  const countEl = document.getElementById("wishlist-count");
+  if (countEl) countEl.textContent = Object.keys(savedItems).length;
+}
+
 function toggleWishlist(id) {
   if (savedItems[id]) {
     delete savedItems[id];
@@ -1379,11 +1386,38 @@ function toggleWishlist(id) {
     if (anime) savedItems[id] = anime;
   }
   localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
-  const countEl = document.getElementById("wishlist-count");
-  if (countEl) countEl.textContent = Object.keys(savedItems).length;
+  window.MyAnimeAlertSync?.schedulePush();
+  syncWishlistCountUI();
   if (currentTab === "wishlist") updateGenreOptions();
   renderAnime();
 }
+
+window.applySyncedStateFromCloud = ({ savedItems: remoteSaved, progressData: remoteProgress, prefs } = {}) => {
+  if (remoteSaved && typeof remoteSaved === "object") {
+    savedItems = remoteSaved;
+    localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
+    wishlistSynced = false;
+  }
+  if (remoteProgress && typeof remoteProgress === "object") {
+    progressData = remoteProgress;
+    localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
+  }
+  if (prefs?.theme && prefs.theme !== currentTheme) {
+    applyTheme(prefs.theme);
+  }
+  if (prefs?.lang && prefs.lang !== currentLang) {
+    const langSelectEl = document.getElementById("lang-select");
+    if (langSelectEl) langSelectEl.value = prefs.lang;
+    applyLanguage(prefs.lang);
+  } else {
+    syncWishlistCountUI();
+    updateGenreOptions();
+    renderAnime();
+  }
+  if (currentTab === "wishlist") {
+    refreshSavedItemsDates();
+  }
+};
 
 function buildProgressControls(anime, modalOpenId = null) {
   if (anime.format === "MOVIE" || anime.status === "NOT_YET_RELEASED") return null;
@@ -1907,8 +1941,8 @@ function importWishlistFile(file) {
         localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
       }
       localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
-      const countEl = document.getElementById("wishlist-count");
-      if (countEl) countEl.textContent = Object.keys(savedItems).length;
+      window.MyAnimeAlertSync?.schedulePush();
+      syncWishlistCountUI();
       wishlistSynced = false;
       refreshSavedItemsDates();
       updateGenreOptions();
@@ -2038,12 +2072,16 @@ function initApp() {
 
   document.getElementById("theme-toggle")?.addEventListener("click", () => {
     applyTheme(currentTheme === "dark" ? "light" : "dark");
+    window.MyAnimeAlertSync?.schedulePush();
   });
 
   const langSelectEl = document.getElementById("lang-select");
   if (langSelectEl) {
     langSelectEl.value = currentLang;
-    langSelectEl.addEventListener("change", (e) => applyLanguage(e.target.value));
+    langSelectEl.addEventListener("change", (e) => {
+      applyLanguage(e.target.value);
+      window.MyAnimeAlertSync?.schedulePush();
+    });
   }
 
   window.addEventListener("offline", () => updateOfflineBanner(false));
@@ -2057,11 +2095,11 @@ function initApp() {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  const countEl = document.getElementById("wishlist-count");
-  if (countEl) countEl.textContent = Object.keys(savedItems).length;
+  syncWishlistCountUI();
   applyTheme(currentTheme);
   applyLanguage(currentLang);
   updateOfflineBanner(false);
+  window.MyAnimeAlertSync?.init();
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
 }
