@@ -5,7 +5,6 @@ let pageState = {
   FINISHED: { page: 1, hasNextPage: true }
 };
 let completedFallbackLoaded = false;
-let completedFallbackLoading = false;
 let isCompletedFallbackActive = false;
 let isAutoLoadingFilteredPages = false;
 let autoLoadedPagesForFilter = new Set();
@@ -13,8 +12,8 @@ let top10AllTime = [];
 let liveSearchResults = [];
 let isLiveSearching = false;
 let searchDebounce = null;
-let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items") || "{}");
-let progressData = JSON.parse(localStorage.getItem("simulalert_progress") || "{}");
+let savedItems = JSON.parse(localStorage.getItem("simulalert_saved_items")) || {};
+let progressData = JSON.parse(localStorage.getItem("simulalert_progress")) || {};
 let wishlistSynced = false;
 let newsCache = [];
 let newsSourceFilter = "ALL";
@@ -22,104 +21,6 @@ let newsVisibleCount = 12;
 let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatform = "ALL", selectedGenre = "ALL", searchQuery = "", sortBy = "POPULARITY";
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
-
-const SIDEBAR_MODES = ["top10", "recommendations", "news"];
-let sidebarModeIndex = 0;
-let sidebarRotationTimer = null;
-let sidebarPausedByHover = false;
-
-const ANIME_THEMES = {
-  "frieren": {
-    name: "1. Frieren: Beyond Journey’s End (Sage Slate)",
-    className: "anime-theme-frieren",
-    baseMode: "dark",
-    swatches: ["#0c1218", "#141f29", "#5ea19c"],
-    wallpaperUrl: "./wallpapers/frieren.jpg",
-    sourceUrl: "https://alphacoders.com/frieren-beyond-journeys-end-wallpapers"
-  },
-  "black-clover": {
-    name: "2. Black Clover (Anti-Magic Crimson)",
-    className: "anime-theme-black-clover",
-    baseMode: "dark",
-    swatches: ["#110b0d", "#1f1317", "#e11d48"],
-    wallpaperUrl: "./wallpapers/black-clover.jpg",
-    sourceUrl: "https://alphacoders.com/black-clover-wallpapers"
-  },
-  "fmab": {
-    name: "3. Fullmetal Alchemist: Brotherhood (Truth Brass)",
-    className: "anime-theme-fmab",
-    baseMode: "dark",
-    swatches: ["#140e0a", "#231811", "#d97706"],
-    wallpaperUrl: "./wallpapers/fmab.jpg",
-    sourceUrl: "https://alphacoders.com/fullmetal-alchemist-brotherhood-wallpapers"
-  },
-  "chainsaw-man": {
-    name: "4. Chainsaw Man (Public Safety Vermilion)",
-    className: "anime-theme-chainsaw-man",
-    baseMode: "dark",
-    swatches: ["#0c0a0b", "#191416", "#ef4444"],
-    wallpaperUrl: "./wallpapers/chainsaw-man.jpg",
-    sourceUrl: "https://4kwallpapers.com/chainsaw-man"
-  },
-  "aot": {
-    name: "5. Attack on Titan (Scout Emerald)",
-    className: "anime-theme-aot",
-    baseMode: "dark",
-    swatches: ["#0b120e", "#142119", "#16a34a"],
-    wallpaperUrl: "./wallpapers/aot.jpg",
-    sourceUrl: "https://4kwallpapers.com/attack-on-titan"
-  },
-  "dungeon-meshi": {
-    name: "6. Delicious in Dungeon (Feast Amber)",
-    className: "anime-theme-dungeon-meshi",
-    baseMode: "dark",
-    swatches: ["#13100a", "#211c12", "#eab308"],
-    wallpaperUrl: "./wallpapers/dungeon-meshi.jpg",
-    sourceUrl: "https://alphacoders.com/delicious-in-dungeon-wallpapers"
-  },
-  "demon-slayer": {
-    name: "7. Demon Slayer (Hinokami Flame)",
-    className: "anime-theme-demon-slayer",
-    baseMode: "dark",
-    swatches: ["#0d0d1a", "#18172e", "#f97316"],
-    wallpaperUrl: "./wallpapers/demon-slayer.jpg",
-    sourceUrl: "https://alphacoders.com/demon-slayer-kimetsu-no-yaiba-wallpapers"
-  },
-  "jjk": {
-    name: "8. Jujutsu Kaisen (Infinite Void Violet)",
-    className: "anime-theme-jjk",
-    baseMode: "dark",
-    swatches: ["#090918", "#12112b", "#8b5cf6"],
-    wallpaperUrl: "./wallpapers/jjk.jpg",
-    sourceUrl: "https://4kwallpapers.com/jujutsu-kaisen"
-  },
-  "dandadan": {
-    name: "9. DAN DA DAN (Turbo Spirit Cyan)",
-    className: "anime-theme-dandadan",
-    baseMode: "dark",
-    swatches: ["#0c0b16", "#171528", "#06b6d4"],
-    wallpaperUrl: "./wallpapers/dandadan.jpg",
-    sourceUrl: "https://wallpapercave.com/dan-da-dan-4k-wallpapers"
-  },
-  "evangelion": {
-    name: "10. Neon Genesis Evangelion (Unit-01 Violet)",
-    className: "anime-theme-evangelion",
-    baseMode: "dark",
-    swatches: ["#0c0916", "#171128", "#a855f7"],
-    wallpaperUrl: "./wallpapers/evangelion.jpg",
-    sourceUrl: "https://alphacoders.com/neon-genesis-evangelion-4k-wallpapers"
-  }
-};
-
-const ALL_ANIME_THEME_CLASSES = Object.values(ANIME_THEMES)
-  .map((tObj) => tObj.className)
-  .filter(Boolean);
-
-let isSignedInUser = false;
-let currentAnimeTheme = localStorage.getItem("simulalert_anime_theme") || "frieren";
-let wallpaperEnabled = JSON.parse(localStorage.getItem("simulalert_wallpaper_enabled") ?? "true");
-let wallpaperDim = localStorage.getItem("simulalert_wallpaper_dim") || "medium";
-let customWallpaperUrl = localStorage.getItem("simulalert_custom_wallpaper") || "";
 
 const PLATFORM_URLS = {
   "Crunchyroll": "https://www.crunchyroll.com/",
@@ -135,30 +36,25 @@ const I18N = {
   en: {
     tab_browse: "Browse", tab_wishlist: "Wishlist", tab_news: "News",
     hero_pill: "✨ Seasonal Simulcast Radar", hero_title: "Never miss a simulcast drop.",
-    hero_desc: "Track currently airing & upcoming anime, search any series or film, and find where to stream.",
-    btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search any anime in database...",
+    hero_desc: "Track currently airing & upcoming anime, see where they stream, and build your personal release wishlist.",
+    btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search anime titles...",
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
     top_10_title: "🏆 Top 10 of All Time", top_10_sub: "Highest rated anime series & films",
-    rec_title: "✨ Recommended For You", rec_sub: "Picks matching your taste & watchlist",
-    newest_news_title: "📰 Newest Anime News", newest_news_sub: "Latest simulcast drops & announcements",
     offline_banner: "📡 You're offline — showing cached shows, posters & your saved wishlist.",
     reconnected_banner: "✅ Back online — live feeds & updates restored.",
-    loading_msg: "Fetching anime database & posters...", news_title: "Quick Simulcast Updates",
+    loading_msg: "Fetching seasonal simulcasts & posters...", news_title: "Quick Simulcast Updates",
     news_desc: "Live anime announcements, trailers, and streaming license drops.",
     news_all_sources: "All Sources", btn_more_news: "Load More Articles",
     news_loading: "Fetching latest anime news...", btn_refresh_news: "↻ Refresh Feed",
     alert_me: "+ Alert Me", in_wishlist: "🔔 In Wishlist", premiere: "Premiere", next_ep: "Next",
     watch_trailer: "▶ Watch Trailer", add_calendar: "📅 Add to Calendar",
-    search_streaming_btn: "🔍 Find Where to Stream",
+    search_streaming_btn: "🔍 Search Streaming",
     empty_wish: "Your wishlist is empty. Tap '+ Alert Me' on any anime!",
     no_match: "No anime match those filters right now.",
-    search_filter_narrowed: "No search matches for this platform/genre filter. Clear platform/genre to see all search results.",
     completed_fallback_note: "Showing completed anime because no airing titles matched this filter.",
     completed_badge: "✔ Completed",
     btn_load_more: "Load More Anime", loading_more: "Loading more...",
     wishlist_backup_hint: "Back up or restore your saved watchlist:",
-    import_success: "Imported {count} anime into your wishlist!",
-    import_error: "Could not import wishlist JSON. Please check the file format.",
     btn_export: "⬇ Export JSON", btn_import: "⬆ Import JSON",
     countdown_in: "In", countdown_today: "Drops today!",
     release_tba: "Release Date TBA", studio_label: "Studio", studio_tba: "Studio TBA",
@@ -177,7 +73,7 @@ const I18N = {
     standalone_movie: "• Standalone or upcoming theatrical release.",
     first_tv_season: "• First TV season in this series.",
     watch_on_label: "Watch on:",
-    search_streaming_for: "Find where to stream {title} ↗",
+    search_streaming_for: "Search streaming for {title} ↗",
     latest_news_header: "📰 Latest News & Updates",
     view_news_for: "View latest announcements & news for {title} →",
     franchise_error: "Could not load season history ({error}).",
@@ -196,30 +92,25 @@ const I18N = {
   es: {
     tab_browse: "Explorar", tab_wishlist: "Lista", tab_news: "Noticias",
     hero_pill: "✨ Radar de Estrenos Simulcast", hero_title: "No te pierdas ningún estreno de anime.",
-    hero_desc: "Sigue los animes en emisión y próximos estrenos, busca cualquier título y descubre dónde verlo.",
-    btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar cualquier anime...",
+    hero_desc: "Sigue los animes en emisión y próximos estrenos, dónde verlos y crea tu lista de alertas.",
+    btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar títulos de anime...",
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
     top_10_title: "🏆 Top 10 de Todos los Tiempos", top_10_sub: "Animes mejor calificados de la historia",
-    rec_title: "✨ Recomendados Para Ti", rec_sub: "Sugerencias según tu lista y gustos",
-    newest_news_title: "📰 Noticias Más Recientes", newest_news_sub: "Últimos anuncios y estrenos simulcast",
     offline_banner: "📡 Sin conexión — mostrando animes en caché, pósters y tu lista guardada.",
     reconnected_banner: "✅ Conexión restaurada — feeds en vivo activos.",
-    loading_msg: "Cargando base de datos de anime y pósters...", news_title: "Actualizaciones en Vivo",
+    loading_msg: "Cargando estrenos y pósters...", news_title: "Actualizaciones en Vivo",
     news_desc: "Anuncios recientes, tráilers y nuevas licencias de streaming.",
     news_all_sources: "Todas las Fuentes", btn_more_news: "Cargar Más Artículos",
     news_loading: "Cargando noticias de anime...", btn_refresh_news: "↻ Actualizar",
     alert_me: "+ Avisarme", in_wishlist: "🔔 En Mi Lista", premiere: "Estreno", next_ep: "Próximo",
     watch_trailer: "▶ Ver Tráiler", add_calendar: "📅 Añadir al Calendario",
-    search_streaming_btn: "🔍 Buscar Dónde Ver",
+    search_streaming_btn: "🔍 Buscar Streaming",
     empty_wish: "Tu lista está vacía. ¡Toca '+ Avisarme' en cualquier anime!",
     no_match: "No hay animes que coincidan con esos filtros.",
-    search_filter_narrowed: "Sin resultados para este filtro de plataforma/género. Quita el filtro para ver toda la búsqueda.",
     completed_fallback_note: "Mostrando animes finalizados porque no hay títulos en emisión con este filtro.",
     completed_badge: "✔ Finalizado",
     btn_load_more: "Cargar Más Animes", loading_more: "Cargando más...",
     wishlist_backup_hint: "Respalda o restaura tu lista guardada:",
-    import_success: "¡Se importaron {count} animes a tu lista!",
-    import_error: "No se pudo importar el JSON. Revisa el formato del archivo.",
     btn_export: "⬇ Exportar JSON", btn_import: "⬆ Importar JSON",
     countdown_in: "En", countdown_today: "¡Estrena hoy!",
     release_tba: "Fecha por confirmar", studio_label: "Estudio", studio_tba: "Estudio por confirmar",
@@ -238,7 +129,7 @@ const I18N = {
     standalone_movie: "• Estreno en cines o película independiente.",
     first_tv_season: "• Primera temporada de TV de esta serie.",
     watch_on_label: "Ver en:",
-    search_streaming_for: "Buscar dónde ver {title} ↗",
+    search_streaming_for: "Buscar streaming para {title} ↗",
     latest_news_header: "📰 Últimas Noticias y Novedades",
     view_news_for: "Ver noticias y anuncios de {title} →",
     franchise_error: "No se pudo cargar el historial ({error}).",
@@ -257,30 +148,25 @@ const I18N = {
   ja: {
     tab_browse: "一覧", tab_wishlist: "お気に入り", tab_news: "ニュース",
     hero_pill: "✨ サイマル配信レーダー", hero_title: "新作アニメの配信を見逃さない。",
-    hero_desc: "放送中・放送予定のアニメや全作品データベースを検索し、配信サイトを確認できます。",
-    btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "すべてのアニメを検索...",
+    hero_desc: "放送中・放送予定のアニメや配信サイトをチェックして、自分だけの通知リストを作ろう。",
+    btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "アニメタイトルを検索...",
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
     top_10_title: "🏆 歴代アニメ評価 TOP10", top_10_sub: "歴代最高評価のアニメ作品",
-    rec_title: "✨ おすすめアニメ", rec_sub: "リストや好みに合わせたピックアップ",
-    newest_news_title: "📰 最新アニメニュース", newest_news_sub: "最新の配信・発表ニュース",
     offline_banner: "📡 オフライン中 — キャッシュ済みの作品・ポスター・リストを表示中。",
     reconnected_banner: "✅ オンラインに復帰しました。",
-    loading_msg: "アニメデータベースを読み込み中...", news_title: "最新アニメニュース",
+    loading_msg: "アニメ情報を読み込み中...", news_title: "最新アニメニュース",
     news_desc: "最新のアニメ発表・PV・配信決定情報。",
     news_all_sources: "すべての配信元", btn_more_news: "記事をもっと見る",
     news_loading: "最新ニュースを取得中...", btn_refresh_news: "↻ 更新",
     alert_me: "+ 通知登録", in_wishlist: "🔔 登録済み", premiere: "放送予定", next_ep: "次回",
     watch_trailer: "▶ 予告編を見る", add_calendar: "📅 カレンダーに追加",
-    search_streaming_btn: "🔍 配信先を検索",
+    search_streaming_btn: "🔍 配信を検索",
     empty_wish: "リストは空です。「+ 通知登録」で追加しましょう！",
     no_match: "条件に一致するアニメが見つかりません。",
-    search_filter_narrowed: "この配信サイト・ジャンル条件に合う検索結果がありません。条件を解除して全検索結果をご確認ください。",
     completed_fallback_note: "放送中の該当作品がないため、完結済みのアニメを表示しています。",
     completed_badge: "✔ 完結済み",
     btn_load_more: "もっと読み込む", loading_more: "読み込み中...",
     wishlist_backup_hint: "ウォッチリストのバックアップ・復元:",
-    import_success: "{count}件のアニメをリストに読み込みました！",
-    import_error: "JSONを読み込めませんでした。ファイル形式を確認してください。",
     btn_export: "⬇ JSON出力", btn_import: "⬆ JSON読込",
     countdown_in: "あと", countdown_today: "本日配信！",
     release_tba: "放送時期未定", studio_label: "制作", studio_tba: "制作未定",
@@ -299,7 +185,7 @@ const I18N = {
     standalone_movie: "• 劇場公開作品。",
     first_tv_season: "• このシリーズの第1作目。",
     watch_on_label: "配信サイト:",
-    search_streaming_for: "{title} の配信先を検索 ↗",
+    search_streaming_for: "{title} の配信を検索 ↗",
     latest_news_header: "📰 最新ニュース・情報",
     view_news_for: "{title} の最新ニュースを見る →",
     franchise_error: "シリーズ履歴を読み込めませんでした（{error}）。",
@@ -330,17 +216,6 @@ const fallbackNews = [
   { source: "MyAnimeList", tag: "Community", title: "Top Anticipated Anime Series Highlighted Ahead of New Season", summary: "Fans weigh in on staff announcements, key visuals, and upcoming premiere dates.", link: "https://myanimelist.net/news", thumb: "", pubDate: "", timestamp: 0 },
   { source: "Otaku News", tag: "Events & Releases", title: "Anime & Japanese Pop Culture Round-Up: Screenings, Merch & More", summary: "Catch up on international screenings, exhibitions, and new anime releases.", link: "https://www.otakunews.com/", thumb: "", pubDate: "", timestamp: 0 }
 ];
-
-function isStandaloneAppMode() {
-  const displayModeStandalone = typeof window.matchMedia === "function"
-    && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches);
-  const iosStandalone = Boolean(window.navigator && window.navigator.standalone === true);
-  return displayModeStandalone || iosStandalone;
-}
-
-function syncStandaloneAppMode() {
-  document.body.classList.toggle("is-standalone-app", isStandaloneAppMode());
-}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -441,7 +316,6 @@ function updateEpisodeProgress(id, delta, modalOpenId = null) {
     progressData[id] = nextVal;
   }
   localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
-  window.SimulAlertSync?.schedulePush();
   renderAnime();
   if (modalOpenId !== null) openModal(modalOpenId);
 }
@@ -474,128 +348,6 @@ function updateOfflineBanner(reconnectedNotice = false) {
   }
 }
 
-function sanitizeImageUrl(url) {
-  if (!url || typeof url !== "string") return "";
-  const trimmed = url.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith("./") || trimmed.startsWith("/")) return trimmed;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.toString();
-    }
-  } catch (_) {}
-  return "";
-}
-
-function applyWallpaperLayer() {
-  const preset = ANIME_THEMES[currentAnimeTheme] || ANIME_THEMES["frieren"];
-  const safeDim = ["light", "medium", "heavy"].includes(wallpaperDim) ? wallpaperDim : "medium";
-  document.body.setAttribute("data-wallpaper-dim", safeDim);
-
-  const chosenUrl = isSignedInUser
-    ? (sanitizeImageUrl(customWallpaperUrl) || sanitizeImageUrl(preset.wallpaperUrl))
-    : "";
-
-  const showWallpaper = Boolean(isSignedInUser && wallpaperEnabled && chosenUrl);
-  document.body.classList.toggle("wallpaper-off", !showWallpaper);
-
-  if (showWallpaper) {
-    document.body.style.setProperty("--wallpaper-image", `url("${chosenUrl.replace(/"/g, "%22")}")`);
-  } else {
-    document.body.style.setProperty("--wallpaper-image", "none");
-  }
-}
-
-function renderThemeSwatches(themeKey) {
-  const wrap = document.getElementById("theme-swatches");
-  if (!wrap) return;
-  wrap.innerHTML = "";
-  const preset = ANIME_THEMES[themeKey] || ANIME_THEMES["frieren"];
-  (preset.swatches || []).forEach((hex) => {
-    const dot = document.createElement("span");
-    dot.className = "theme-swatch-dot";
-    dot.style.backgroundColor = hex;
-    wrap.appendChild(dot);
-  });
-}
-
-function syncPerkControlsUI() {
-  const select = document.getElementById("anime-theme-select");
-  const toggle = document.getElementById("wallpaper-toggle");
-  const dimSelect = document.getElementById("wallpaper-dim-select");
-  const customInput = document.getElementById("custom-wallpaper-url");
-
-  if (select) {
-    if (!select.options.length) {
-      Object.entries(ANIME_THEMES).forEach(([key, cfg]) => {
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = cfg.name;
-        select.appendChild(opt);
-      });
-    }
-    select.value = ANIME_THEMES[currentAnimeTheme] ? currentAnimeTheme : "frieren";
-  }
-
-  if (toggle) toggle.checked = Boolean(wallpaperEnabled);
-  if (dimSelect) dimSelect.value = wallpaperDim;
-  if (customInput) customInput.value = customWallpaperUrl;
-  renderThemeSwatches(currentAnimeTheme);
-}
-
-function applyActiveThemeState() {
-  document.body.classList.remove(...ALL_ANIME_THEME_CLASSES, "light-mode");
-
-  if (isSignedInUser && ANIME_THEMES[currentAnimeTheme]) {
-    const preset = ANIME_THEMES[currentAnimeTheme];
-    if (preset.className) {
-      document.body.classList.add(preset.className);
-    }
-    currentTheme = preset.baseMode || "dark";
-    localStorage.setItem("simulalert_theme", currentTheme);
-  } else if (currentTheme === "light") {
-    document.body.classList.add("light-mode");
-  }
-
-  const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) themeBtn.textContent = currentTheme === "light" ? "🌙" : "☀️";
-
-  applyWallpaperLayer();
-  syncPerkControlsUI();
-}
-
-function setSignedInThemePerks(signedIn, cloudPrefs = null) {
-  isSignedInUser = Boolean(signedIn);
-
-  if (cloudPrefs && typeof cloudPrefs === "object") {
-    if (cloudPrefs.animeTheme && ANIME_THEMES[cloudPrefs.animeTheme]) {
-      currentAnimeTheme = cloudPrefs.animeTheme;
-      localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
-    }
-    if (typeof cloudPrefs.wallpaperEnabled === "boolean") {
-      wallpaperEnabled = cloudPrefs.wallpaperEnabled;
-      localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
-    }
-    if (cloudPrefs.wallpaperDim && ["light", "medium", "heavy"].includes(cloudPrefs.wallpaperDim)) {
-      wallpaperDim = cloudPrefs.wallpaperDim;
-      localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
-    }
-    if (typeof cloudPrefs.customWallpaperUrl === "string") {
-      customWallpaperUrl = cloudPrefs.customWallpaperUrl;
-      localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
-    }
-  }
-
-  if (!isSignedInUser) {
-    currentTheme = localStorage.getItem("simulalert_theme") || "dark";
-  }
-
-  applyActiveThemeState();
-}
-
-window.setSignedInThemePerks = setSignedInThemePerks;
-
 function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("simulalert_lang", lang);
@@ -616,10 +368,10 @@ function applyLanguage(lang) {
 function applyTheme(theme) {
   currentTheme = theme;
   localStorage.setItem("simulalert_theme", theme);
-  if (isSignedInUser) {
-    isSignedInUser = false;
-  }
-  applyActiveThemeState();
+  const isLight = theme === "light";
+  document.body.classList.toggle("light-mode", isLight);
+  const btn = document.getElementById("theme-toggle");
+  if (btn) btn.textContent = isLight ? "🌙" : "☀️";
 }
 
 function stripHtml(html) {
@@ -660,22 +412,6 @@ function buildYoutubeUrl(videoId) {
   return u.toString();
 }
 
-function extractYoutubeVideoId(urlOrId) {
-  if (!urlOrId) return null;
-  if (/^[a-zA-Z0-9_-]{11}$/.test(urlOrId)) return urlOrId;
-  try {
-    const u = new URL(urlOrId);
-    if (u.hostname.includes("youtu.be")) {
-      return u.pathname.replace("/", "").slice(0, 11) || null;
-    }
-    const v = u.searchParams.get("v");
-    if (v) return v.slice(0, 11);
-    const embedMatch = u.pathname.match(/\/embed\/([a-zA-Z0-9_-]{11})/);
-    if (embedMatch) return embedMatch[1];
-  } catch (_) {}
-  return null;
-}
-
 function detectPlatformFromLink(link) {
   if (!link || link.type === "INFO") return null;
   const site = String(link.site || "").toLowerCase();
@@ -683,9 +419,7 @@ function detectPlatformFromLink(link) {
 
   if (site.includes("crunchyroll") || url.includes("crunchyroll")) return "Crunchyroll";
   if (site.includes("netflix") || url.includes("netflix")) return "Netflix";
-  if (site.includes("disney") || url.includes("disneyplus") || site.includes("star+") || url.includes("disneyplus")) return "Disney Plus";
-  if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
-  if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
+  if (site.includes("disney") || url.includes("disneyplus")) return "Disney Plus";
   if (
     site.includes("max") ||
     site.includes("hbo") ||
@@ -694,6 +428,8 @@ function detectPlatformFromLink(link) {
     url.includes("hbomax") ||
     url.includes("adultswim")
   ) return "Max";
+  if (site.includes("hulu") || url.includes("hulu")) return "Hulu";
+  if (site.includes("hidive") || url.includes("hidive")) return "HIDIVE";
   if (
     site.includes("amazon") ||
     site.includes("prime") ||
@@ -755,9 +491,9 @@ function downloadICS(anime) {
   const icsLines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//SimulAlert//Anime Release Tracker//EN",
+    "PRODID:-//MyAnimeAlert//Anime Release Tracker//EN",
     "BEGIN:VEVENT",
-    `UID:simulalert-${anime.id}-${startMs}@simulalert.app`,
+    `UID:myanimealert-${anime.id}-${startMs}@myanimealert.com`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
@@ -771,7 +507,7 @@ function downloadICS(anime) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${anime.title.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}_simulalert.ics`;
+  a.download = `${anime.title.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}_myanimealert.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -799,7 +535,7 @@ function mapAniListMedia(item, forcedStatus = null) {
   const resolvedStatus = forcedStatus || item.status || "NOT_YET_RELEASED";
 
   let airingInfo = "";
-  if (resolvedStatus === "RELEASING" && item.nextAiringEpisode && exactAiringMs) {
+  if (resolvedStatus === "RELEASING" && item.nextAiringEpisode) {
     const epDate = new Date(exactAiringMs);
     airingInfo = `Ep ${item.nextAiringEpisode.episode} • ${epDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
   } else if (resolvedStatus === "FINISHED") {
@@ -990,8 +726,8 @@ async function fetchJikanFinished(page = 1) {
 }
 
 async function ensureCompletedFallbackLoaded() {
-  if (completedFallbackLoaded || completedFallbackLoading) return;
-  completedFallbackLoading = true;
+  if (completedFallbackLoaded) return;
+  completedFallbackLoaded = true;
   const collected = [];
 
   try {
@@ -1024,93 +760,6 @@ async function ensureCompletedFallbackLoaded() {
     seen.add(a.id);
     return true;
   });
-
-  completedFallbackLoaded = true;
-  completedFallbackLoading = false;
-}
-
-function getRecommendationsList() {
-  const wishList = Object.values(savedItems || {});
-  const genreScores = {};
-  const platformScores = {};
-
-  wishList.forEach((item) => {
-    (item.genres || []).forEach((g) => {
-      genreScores[g] = (genreScores[g] || 0) + 2;
-    });
-    (item.platforms || []).forEach((p) => {
-      if (p && p !== "Platform TBA") {
-        platformScores[p] = (platformScores[p] || 0) + 1;
-      }
-    });
-  });
-
-  const pool = []
-    .concat(animeCache.RELEASING || [])
-    .concat(animeCache.NOT_YET_RELEASED || [])
-    .concat(top10AllTime || [])
-    .concat(animeCache.FINISHED || []);
-
-  const seen = new Set();
-  const candidates = pool.filter((a) => {
-    if (!a || !a.id || seen.has(a.id) || isBlockedAdultEntry(a)) return false;
-    seen.add(a.id);
-    return !savedItems[a.id];
-  });
-
-  return candidates
-    .map((anime, idx) => {
-      let score = 0;
-      (anime.genres || []).forEach((g) => {
-        score += genreScores[g] || 0;
-      });
-      (anime.platforms || []).forEach((p) => {
-        score += platformScores[p] || 0;
-      });
-      if (anime.status === "RELEASING") score += 2;
-      if (anime.ratingScore) score += Number(anime.ratingScore) * 0.25;
-      return { anime, score, idx };
-    })
-    .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
-    .map((entry) => entry.anime)
-    .slice(0, 10);
-}
-
-function getSidebarHeaderElements() {
-  const listEl = document.getElementById("top-10-list");
-  const container =
-    document.querySelector(".top-10-sidebar") ||
-    document.querySelector("[data-sidebar-widget]") ||
-    listEl?.closest("aside, section, div") ||
-    document;
-
-  const titleEl =
-    container.querySelector("[data-sidebar-title]") ||
-    container.querySelector("[data-i18n='top_10_title']") ||
-    container.querySelector("h1, h2, h3, .sidebar-title, .widget-title");
-
-  const subEl =
-    container.querySelector("[data-sidebar-sub]") ||
-    container.querySelector("[data-i18n='top_10_sub']") ||
-    container.querySelector(".top-10-sub, .sidebar-sub, .widget-sub");
-
-  return { titleEl, subEl };
-}
-
-function updateSidebarHeaderUI(mode) {
-  const { titleEl, subEl } = getSidebarHeaderElements();
-
-  if (titleEl) {
-    if (mode === "recommendations") titleEl.textContent = t("rec_title");
-    else if (mode === "news") titleEl.textContent = t("newest_news_title");
-    else titleEl.textContent = t("top_10_title");
-  }
-
-  if (subEl) {
-    if (mode === "recommendations") subEl.textContent = t("rec_sub");
-    else if (mode === "news") subEl.textContent = t("newest_news_sub");
-    else subEl.textContent = t("top_10_sub");
-  }
 }
 
 function renderTop10Sidebar() {
@@ -1118,59 +767,7 @@ function renderTop10Sidebar() {
   if (!listEl) return;
   listEl.innerHTML = "";
 
-  const activeMode = SIDEBAR_MODES[sidebarModeIndex] || "top10";
-  updateSidebarHeaderUI(activeMode);
-
-  if (activeMode === "news") {
-    const articles = (newsCache && newsCache.length > 0 ? newsCache : fallbackNews).slice(0, 10);
-    articles.forEach((article, idx) => {
-      const li = document.createElement("li");
-      li.className = "top-10-item";
-      li.onclick = () => {
-        if (article.link) {
-          window.open(article.link, "_blank", "noopener,noreferrer");
-        }
-      };
-
-      const rank = document.createElement("span");
-      rank.className = "top-10-rank";
-      rank.textContent = `#${idx + 1}`;
-
-      const info = document.createElement("div");
-      info.className = "top-10-info";
-
-      const title = document.createElement("div");
-      title.className = "top-10-title";
-      title.textContent = article.title;
-
-      const meta = document.createElement("div");
-      meta.className = "top-10-meta";
-      const subInfo = document.createElement("span");
-      subInfo.textContent = [article.source, article.pubDate].filter(Boolean).join(" • ");
-      if (subInfo.textContent) meta.appendChild(subInfo);
-
-      info.append(title, meta);
-      if (article.thumb) {
-        const img = document.createElement("img");
-        img.className = "top-10-thumb";
-        img.src = article.thumb;
-        img.alt = article.title;
-        img.loading = "lazy";
-        img.onerror = () => img.remove();
-        li.append(rank, img, info);
-      } else {
-        li.append(rank, info);
-      }
-      listEl.appendChild(li);
-    });
-    return;
-  }
-
-  const items = activeMode === "recommendations"
-    ? getRecommendationsList()
-    : top10AllTime.slice(0, 10);
-
-  items.slice(0, 10).forEach((anime, idx) => {
+  top10AllTime.slice(0, 10).forEach((anime, idx) => {
     const li = document.createElement("li");
     li.className = "top-10-item";
     li.onclick = () => openModal(anime.id);
@@ -1205,51 +802,13 @@ function renderTop10Sidebar() {
     const subInfo = document.createElement("span");
     const yearStr = anime.releaseYear ? `${anime.releaseYear}` : "";
     const platStr = anime.platforms[0] !== "Platform TBA" ? formatPlatformLabel(anime.platforms[0]) : "";
-    const genreStr = activeMode === "recommendations" && anime.genres?.[0] ? translateGenre(anime.genres[0]) : "";
-    subInfo.textContent = [yearStr, genreStr || platStr].filter(Boolean).join(" • ");
+    subInfo.textContent = [yearStr, platStr].filter(Boolean).join(" • ");
     if (subInfo.textContent) meta.appendChild(subInfo);
 
     info.append(title, meta);
     li.append(rank, img, info);
     listEl.appendChild(li);
   });
-}
-
-function setSidebarMode(nextIndex) {
-  sidebarModeIndex = ((nextIndex % SIDEBAR_MODES.length) + SIDEBAR_MODES.length) % SIDEBAR_MODES.length;
-  const nextMode = SIDEBAR_MODES[sidebarModeIndex];
-  updateSidebarHeaderUI(nextMode);
-
-  if (nextMode === "news" && (!newsCache || newsCache.length === 0)) {
-    fetchLiveNews(false).then(() => renderTop10Sidebar());
-  } else {
-    renderTop10Sidebar();
-  }
-}
-
-function startSidebarRotation() {
-  if (sidebarRotationTimer) clearInterval(sidebarRotationTimer);
-
-  const aside =
-    document.querySelector(".top-10-sidebar") ||
-    document.getElementById("top-10-list")?.closest("aside, section, div");
-
-  if (aside && !aside.dataset.rotationHoverBound) {
-    aside.dataset.rotationHoverBound = "true";
-    aside.addEventListener("mouseenter", () => {
-      sidebarPausedByHover = true;
-    });
-    aside.addEventListener("mouseleave", () => {
-      sidebarPausedByHover = false;
-    });
-  }
-
-  updateSidebarHeaderUI(SIDEBAR_MODES[sidebarModeIndex] || "top10");
-
-  sidebarRotationTimer = setInterval(() => {
-    if (sidebarPausedByHover) return;
-    setSidebarMode(sidebarModeIndex + 1);
-  }, 10000);
 }
 
 async function loadTop10AllTime() {
@@ -1367,60 +926,6 @@ async function refreshSavedItemsDates() {
   }
 }
 
-async function searchJikanDatabase(term) {
-  const q = encodeURIComponent(term);
-  const res = await fetchWithTimeout(`https://api.jikan.moe/v4/anime?q=${q}&sfw=true&limit=25`, {}, 8000);
-  if (!res.ok) throw new Error("Jikan search " + res.status);
-  const json = await res.json();
-  return (json.data || [])
-    .map((item) => {
-      const streaming = (item.streaming || [])
-        .map((s) => detectPlatformFromLink({ site: s.name, url: s.url }))
-        .filter(Boolean);
-
-      const platformLinks = {};
-      (item.streaming || []).forEach((s) => {
-        const p = detectPlatformFromLink({ site: s.name, url: s.url });
-        if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
-      });
-
-      const yr = item.year || (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
-      const dateStr = item.aired?.string && item.aired.string !== "Not available"
-        ? item.aired.string.split(" to ").at(0)
-        : (yr ? `${yr}` : "Release Date TBA");
-      const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
-      const studios = item.studios || [];
-      const displayTitle = item.title_english || item.title;
-      const fmt = (item.type || "TV").toUpperCase();
-      const statusMapped = item.airing ? "RELEASING" : (item.status === "Not yet aired" ? "NOT_YET_RELEASED" : "FINISHED");
-      const seasonLabel = detectSeasonLabel(displayTitle + " " + (item.title || ""), [], fmt);
-
-      return {
-        id: item.mal_id,
-        title: displayTitle,
-        seasonLabel,
-        format: fmt,
-        status: statusMapped,
-        cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
-        releaseDate: dateStr,
-        releaseYear: yr || null,
-        nextEpisode: null,
-        airingInfo: statusMapped === "FINISHED" ? `Streaming Now (${yr || "Released"})` : "",
-        exactAiringMs: null,
-        hasExactDate: Boolean(item.aired?.from),
-        sortTimestamp,
-        description: item.synopsis || t("no_synopsis"),
-        genres: (item.genres || []).map((g) => g.name),
-        episodesCount: item.episodes || null,
-        studio: studios.length > 0 ? studios.at(0).name : "Studio TBA",
-        trailerUrl: item.trailer?.url || null,
-        platforms: streaming.length > 0 ? Array.from(new Set(streaming)) : ["Platform TBA"],
-        platformLinks
-      };
-    })
-    .filter((a) => !isBlockedAdultEntry(a));
-}
-
 async function searchAniListGlobal(term) {
   const loadingEl = document.getElementById("loading");
   if (loadingEl) {
@@ -1430,8 +935,8 @@ async function searchAniListGlobal(term) {
   try {
     const url = "https://graphql.anilist.co";
     const query = `query ($search: String) {
-      Page(page: 1, perPage: 30) {
-        media(type: ANIME, search: $search, format_in: [TV, MOVIE, OVA, ONA], isAdult: false, sort: SEARCH_MATCH) {
+      Page(page: 1, perPage: 20) {
+        media(type: ANIME, search: $search, format_in: [TV, MOVIE], isAdult: false, sort: SEARCH_MATCH) {
           id format status
           title { english romaji }
           description(asHtml: false)
@@ -1460,17 +965,9 @@ async function searchAniListGlobal(term) {
     updateGenreOptions();
     renderAnime();
   } catch (e) {
-    try {
-      liveSearchResults = await searchJikanDatabase(term);
-      updateGenreOptions();
-      renderAnime();
-    } catch (_) {
-      if (loadingEl) loadingEl.textContent = t("search_failed");
-    }
+    if (loadingEl) loadingEl.textContent = t("search_failed");
   } finally {
-    if (loadingEl && !loadingEl.textContent.includes(t("search_failed"))) {
-      loadingEl.classList.add("hidden");
-    }
+    if (loadingEl) loadingEl.classList.add("hidden");
   }
 }
 
@@ -1587,7 +1084,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
             a.target = "_blank";
             a.rel = "noopener noreferrer";
             a.textContent = `${wl.label} ↗`;
-            a.style.cssText = "font-size:0.76rem; font-weight:700; color:var(--primary); background:color-mix(in srgb, var(--primary) 14%, transparent); border:1px solid color-mix(in srgb, var(--primary) 35%, transparent); padding:0.12rem 0.5rem; border-radius:6px; text-decoration:none;";
+            a.style.cssText = "font-size:0.76rem; font-weight:700; color:#818cf8; background:rgba(99,102,241,0.14); border:1px solid rgba(99,102,241,0.35); padding:0.12rem 0.5rem; border-radius:6px; text-decoration:none;";
             watchRow.appendChild(a);
           });
         } else {
@@ -1598,7 +1095,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
           fallbackA.target = "_blank";
           fallbackA.rel = "noopener noreferrer";
           fallbackA.textContent = t("search_streaming_for", { title: entry.seasonName });
-          fallbackA.style.cssText = "font-size:0.76rem; font-weight:600; color:var(--primary); text-decoration:underline;";
+          fallbackA.style.cssText = "font-size:0.76rem; font-weight:600; color:#818cf8; text-decoration:underline;";
           watchRow.appendChild(fallbackA);
         }
 
@@ -1636,15 +1133,7 @@ async function fetchFranchiseDetails(id, title, currentFormat) {
 }
 
 async function fetchJikan(status, page = 1) {
-  let endpoint;
-  if (status === "RELEASING") {
-    endpoint = `/v4/seasons/now?page=${page}`;
-  } else if (status === "FINISHED") {
-    endpoint = `/v4/anime?status=complete&sfw=true&order_by=popularity&sort=asc&page=${page}`;
-  } else {
-    endpoint = `/v4/seasons/upcoming?page=${page}`;
-  }
-
+  const endpoint = status === "RELEASING" ? `/v4/seasons/now?page=${page}` : `/v4/seasons/upcoming?page=${page}`;
   const res = await fetchWithTimeout(`https://api.jikan.moe${endpoint}`, {}, 8000);
   if (!res.ok) throw new Error("Jikan " + res.status);
   const json = await res.json();
@@ -1663,10 +1152,9 @@ async function fetchJikan(status, page = 1) {
         if (p && s.url && !platformLinks[p]) platformLinks[p] = s.url;
       });
 
-      const yr = item.year || (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
       const dateStr = item.aired?.string && item.aired.string !== "Not available"
         ? item.aired.string.split(" to ").at(0)
-        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : (yr ? `${yr}` : "Release Date TBA"));
+        : (item.season && item.year ? `${item.season.toUpperCase()} ${item.year}` : "Release Date TBA");
       const sortTimestamp = item.aired?.from ? new Date(item.aired.from).getTime() : 9999999999999;
       const studios = item.studios || [];
       const displayTitle = item.title_english || item.title;
@@ -1681,9 +1169,9 @@ async function fetchJikan(status, page = 1) {
         status,
         cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
         releaseDate: dateStr,
-        releaseYear: yr || null,
+        releaseYear: item.year || null,
         nextEpisode: null,
-        airingInfo: status === "FINISHED" ? `Streaming Now (${yr || "Released"})` : "",
+        airingInfo: "",
         exactAiringMs: null,
         hasExactDate: Boolean(item.aired?.from),
         sortTimestamp,
@@ -1756,7 +1244,7 @@ async function loadAnime(status, append = false, silent = false) {
   const loadingEl = document.getElementById("loading");
   const loadMoreBtn = document.getElementById("load-more-btn");
 
-  if (!append && animeCache[status]?.length > 0) {
+  if (!append && animeCache[status].length > 0) {
     if (loadingEl) loadingEl.classList.add("hidden");
     updateGenreOptions();
     renderAnime();
@@ -1809,29 +1297,25 @@ async function loadAnime(status, append = false, silent = false) {
     }
     return { addedCount: 0, hasNextPage: false };
   } finally {
-    if (loadMoreBtn) {
-      loadMoreBtn.disabled = false;
-      loadMoreBtn.textContent = t("btn_load_more");
-    }
-    if (!silent && loadingEl && !loadingEl.textContent.includes(t("feed_error", { err1: "Feed", err2: "" }).slice(0, 10))) {
+    if (!silent && loadingEl && !loadingEl.textContent.includes("error")) {
       loadingEl.classList.add("hidden");
     }
   }
 }
 
 async function autoLoadMoreForActiveFilter(status) {
+  if (isAutoLoadingFilteredPages) return;
   const filterKey = `${status}:${selectedPlatform}:${selectedGenre}`;
-  if (autoLoadedPagesForFilter.has(filterKey)) {
-    isAutoLoadingFilteredPages = false;
-    return;
-  }
+  if (autoLoadedPagesForFilter.has(filterKey)) return;
+
+  isAutoLoadingFilteredPages = true;
   autoLoadedPagesForFilter.add(filterKey);
 
   try {
     let steps = 0;
-    while (steps < 12 && pageState[status]?.hasNextPage) {
+    while (steps < 6 && pageState[status]?.hasNextPage) {
       steps++;
-      await sleep(250);
+      await sleep(300);
       const res = await loadAnime(status, true, true);
       if (!res || res.addedCount === 0) break;
       const matchesNow = filterAnimeList(animeCache[status]);
@@ -1895,12 +1379,10 @@ function toggleWishlist(id) {
     if (anime) savedItems[id] = anime;
   }
   localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
-  window.SimulAlertSync?.schedulePush();
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
   if (currentTab === "wishlist") updateGenreOptions();
   renderAnime();
-  renderTop10Sidebar();
 }
 
 function buildProgressControls(anime, modalOpenId = null) {
@@ -2020,30 +1502,6 @@ function openModal(id) {
 
   const progressBox = buildProgressControls(anime, anime.id);
 
-  const youtubeId = extractYoutubeVideoId(anime.trailerUrl);
-  let trailerWrap = null;
-  if (youtubeId) {
-    trailerWrap = document.createElement("div");
-    trailerWrap.className = "modal-trailer-wrap";
-
-    const tHeader = document.createElement("div");
-    tHeader.className = "modal-trailer-header";
-    tHeader.textContent = t("watch_trailer");
-
-    const frameBox = document.createElement("div");
-    frameBox.className = "modal-trailer-frame";
-
-    const iframe = document.createElement("iframe");
-    iframe.src = `https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`;
-    iframe.title = `${anime.title} Trailer`;
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.loading = "lazy";
-
-    frameBox.appendChild(iframe);
-    trailerWrap.append(tHeader, frameBox);
-  }
-
   const desc = document.createElement("p"); desc.className = "modal-desc"; desc.textContent = anime.description;
 
   const extraBox = document.createElement("div");
@@ -2076,21 +1534,20 @@ function openModal(id) {
     a.rel = "noopener";
     a.textContent = t("watch_trailer");
     actions.appendChild(a);
+  } else if (anime.platforms.includes("Platform TBA")) {
+    const searchUrl = new URL("https://www.justwatch.com/us/search");
+    searchUrl.searchParams.set("q", anime.title);
+    const searchA = document.createElement("a");
+    searchA.className = "cal-btn";
+    searchA.href = searchUrl.toString();
+    searchA.target = "_blank";
+    searchA.rel = "noopener noreferrer";
+    searchA.textContent = t("search_streaming_btn");
+    actions.appendChild(searchA);
   }
-
-  const searchUrl = new URL("https://www.justwatch.com/us/search");
-  searchUrl.searchParams.set("q", anime.title);
-  const searchA = document.createElement("a");
-  searchA.className = "cal-btn";
-  searchA.href = searchUrl.toString();
-  searchA.target = "_blank";
-  searchA.rel = "noopener noreferrer";
-  searchA.textContent = t("search_streaming_btn");
-  actions.appendChild(searchA);
 
   info.append(h2, meta, genres, badges);
   if (progressBox) info.appendChild(progressBox);
-  if (trailerWrap) info.appendChild(trailerWrap);
   info.append(desc, extraBox, actions);
   grid.append(img, info);
   body.appendChild(grid);
@@ -2101,8 +1558,6 @@ function openModal(id) {
 
 function closeModal() {
   document.getElementById("anime-modal").classList.add("hidden");
-  const body = document.getElementById("modal-body");
-  if (body) body.innerHTML = "";
 }
 
 function matchesSelectedPlatform(anime) {
@@ -2122,12 +1577,11 @@ function matchesSelectedPlatform(anime) {
 }
 
 function filterAnimeList(list) {
-  const q = searchQuery.toLowerCase();
   return list.filter((a) => {
     if (isBlockedAdultEntry(a)) return false;
     const matchesPlatform = matchesSelectedPlatform(a);
     const matchesGenre = selectedGenre === "ALL" || (a.genres || []).includes(selectedGenre);
-    const matchesLocalSearch = isLiveSearching || !q || a.title.toLowerCase().includes(q);
+    const matchesLocalSearch = isLiveSearching || a.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesPlatform && matchesGenre && matchesLocalSearch;
   });
 }
@@ -2138,7 +1592,7 @@ function renderAnime() {
   grid.innerHTML = "";
   isCompletedFallbackActive = false;
 
-  let source = animeCache[currentStatus] || [];
+  let source = animeCache[currentStatus];
   if (currentTab === "wishlist") source = Object.values(savedItems);
   else if (isLiveSearching) source = liveSearchResults;
 
@@ -2146,14 +1600,12 @@ function renderAnime() {
 
   const hasActiveFilter = selectedPlatform !== "ALL" || selectedGenre !== "ALL";
   if (
-    currentTab === "upcoming" &&
     !isLiveSearching &&
     hasActiveFilter &&
     filtered.length < 8 &&
     pageState[currentStatus]?.hasNextPage &&
     !isAutoLoadingFilteredPages
   ) {
-    isAutoLoadingFilteredPages = true;
     autoLoadMoreForActiveFilter(currentStatus);
   }
 
@@ -2161,10 +1613,10 @@ function renderAnime() {
     filtered.length === 0 &&
     currentTab === "upcoming" &&
     !isLiveSearching &&
-    selectedPlatform !== "ALL" &&
+    currentStatus === "RELEASING" &&
     !isAutoLoadingFilteredPages
   ) {
-    if (!completedFallbackLoaded && !completedFallbackLoading) {
+    if (!completedFallbackLoaded) {
       ensureCompletedFallbackLoaded().then(() => renderAnime());
     }
     const completedPool = (animeCache.FINISHED || [])
@@ -2195,13 +1647,7 @@ function renderAnime() {
   if (filtered.length === 0) {
     const msg = document.createElement("p");
     msg.className = "status-msg";
-    if (currentTab === "wishlist" && Object.keys(savedItems).length === 0) {
-      msg.textContent = t("empty_wish");
-    } else if (isLiveSearching && liveSearchResults.length > 0 && hasActiveFilter) {
-      msg.textContent = t("search_filter_narrowed");
-    } else {
-      msg.textContent = t("no_match");
-    }
+    msg.textContent = currentTab === "wishlist" && Object.keys(savedItems).length === 0 ? t("empty_wish") : t("no_match");
     grid.appendChild(msg);
     updateLoadMoreButton();
     return;
@@ -2351,9 +1797,6 @@ async function fetchLiveNews(force = false) {
   } finally {
     if (loadingEl) loadingEl.classList.add("hidden");
     renderNewsList(newsCache);
-    if (SIDEBAR_MODES[sidebarModeIndex] === "news") {
-      renderTop10Sidebar();
-    }
   }
 }
 
@@ -2426,17 +1869,9 @@ function renderNewsList(articles) {
   }
 }
 
-function setWishlistStatusMessage(text, type = "") {
-  const el = document.getElementById("wishlist-status-msg");
-  if (!el) return;
-  el.textContent = text;
-  el.classList.remove("status-ok", "status-err");
-  if (type) el.classList.add(type);
-}
-
 function exportWishlist() {
   const payload = {
-    app: "SimulAlert",
+    app: "MyAnimeAlert",
     exportedAt: new Date().toISOString(),
     items: savedItems,
     progress: progressData
@@ -2445,7 +1880,7 @@ function exportWishlist() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `simulalert-wishlist-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `myanimealert-wishlist-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -2458,10 +1893,8 @@ function importWishlistFile(file) {
   reader.onload = (ev) => {
     try {
       const parsed = JSON.parse(ev.target.result);
-      const incoming = parsed?.items && typeof parsed.items === "object" ? parsed.items : parsed;
-      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
-        throw new Error("Invalid format");
-      }
+      const incoming = parsed.items && typeof parsed.items === "object" ? parsed.items : parsed;
+      if (!incoming || typeof incoming !== "object") throw new Error("Invalid format");
       let added = 0;
       Object.entries(incoming).forEach(([id, entry]) => {
         if (entry && entry.id && entry.title) {
@@ -2469,201 +1902,26 @@ function importWishlistFile(file) {
           added++;
         }
       });
-      if (parsed.progress && typeof parsed.progress === "object" && !Array.isArray(parsed.progress)) {
+      if (parsed.progress && typeof parsed.progress === "object") {
         progressData = { ...progressData, ...parsed.progress };
         localStorage.setItem("simulalert_progress", JSON.stringify(progressData));
       }
       localStorage.setItem("simulalert_saved_items", JSON.stringify(savedItems));
-      window.SimulAlertSync?.schedulePush();
       const countEl = document.getElementById("wishlist-count");
       if (countEl) countEl.textContent = Object.keys(savedItems).length;
       wishlistSynced = false;
       refreshSavedItemsDates();
       updateGenreOptions();
       renderAnime();
-      renderTop10Sidebar();
-      setWishlistStatusMessage(t("import_success", { count: added }), "status-ok");
+      alert(`Imported ${added} anime into your wishlist!`);
     } catch (err) {
-      setWishlistStatusMessage(t("import_error"), "status-err");
+      alert("Could not import wishlist JSON. Please check the file format.");
     }
   };
   reader.readAsText(file);
 }
 
-function centerAppGridInViewport(grid) {
-  if (!grid || !isStandaloneAppMode()) return;
-  requestAnimationFrame(() => {
-    grid.style.marginInline = "auto";
-    const rect = grid.getBoundingClientRect();
-    const headerHeight = document.querySelector(".navbar")?.offsetHeight || 72;
-    if (rect.top < headerHeight) {
-      window.scrollBy({
-        top: rect.top - headerHeight - 12,
-        behavior: "smooth"
-      });
-    }
-  });
-}
-
-function applySavedGridMode(grid, btn, optionButtons, mode, shouldCenter = false) {
-  const validModes = new Set(["auto", "2", "3", "4", "5", "compact"]);
-  const safeMode = validModes.has(mode) ? mode : "auto";
-  localStorage.setItem("simulalert_grid_layout_mode", safeMode);
-
-  if (safeMode === "auto") {
-    grid.removeAttribute("data-cols");
-    btn.classList.remove("has-custom-grid");
-  } else {
-    grid.setAttribute("data-cols", safeMode);
-    btn.classList.add("has-custom-grid");
-  }
-
-  optionButtons.forEach((opt) => {
-    opt.classList.toggle("active", opt.dataset.gridCols === safeMode);
-  });
-
-  if (shouldCenter) {
-    centerAppGridInViewport(grid);
-  }
-}
-
-let gridPickerInitialized = false;
-
-function initGridLayoutPicker() {
-  const grid = document.querySelector("#anime-view .anime-grid");
-  const btn = document.getElementById("grid-layout-btn");
-  const menu = document.getElementById("grid-layout-menu");
-  if (!grid || !btn || !menu) return;
-
-  const STORAGE_KEY = "simulalert_grid_layout_mode";
-  const optionButtons = Array.from(menu.querySelectorAll(".grid-option-btn"));
-
-  if (!gridPickerInitialized) {
-    gridPickerInitialized = true;
-
-    function setMenuOpen(open) {
-      menu.classList.toggle("hidden", !open);
-      btn.setAttribute("aria-expanded", String(open));
-    }
-
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const isOpen = !menu.classList.contains("hidden");
-      setMenuOpen(!isOpen);
-    });
-
-    optionButtons.forEach((opt) => {
-      opt.addEventListener("click", (e) => {
-        e.stopPropagation();
-        applySavedGridMode(grid, btn, optionButtons, opt.dataset.gridCols, true);
-        setMenuOpen(false);
-      });
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) {
-        setMenuOpen(false);
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !menu.classList.contains("hidden")) {
-        setMenuOpen(false);
-      }
-    });
-  }
-
-  applySavedGridMode(grid, btn, optionButtons, localStorage.getItem(STORAGE_KEY) || "auto", false);
-}
-
-function initAnimeThemePerksListeners() {
-  document.getElementById("anime-theme-select")?.addEventListener("change", (e) => {
-    isSignedInUser = true;
-    currentAnimeTheme = ANIME_THEMES[e.target.value] ? e.target.value : "frieren";
-    localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
-    applyActiveThemeState();
-    window.SimulAlertSync?.schedulePush();
-  });
-
-  document.getElementById("wallpaper-toggle")?.addEventListener("change", (e) => {
-    isSignedInUser = true;
-    wallpaperEnabled = Boolean(e.target.checked);
-    localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
-    applyWallpaperLayer();
-    window.SimulAlertSync?.schedulePush();
-  });
-
-  document.getElementById("wallpaper-dim-select")?.addEventListener("change", (e) => {
-    isSignedInUser = true;
-    wallpaperDim = ["light", "medium", "heavy"].includes(e.target.value) ? e.target.value : "medium";
-    localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
-    applyWallpaperLayer();
-    window.SimulAlertSync?.schedulePush();
-  });
-
-  document.getElementById("custom-wallpaper-url")?.addEventListener("change", (e) => {
-    isSignedInUser = true;
-    customWallpaperUrl = e.target.value.trim();
-    localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
-    applyWallpaperLayer();
-    window.SimulAlertSync?.schedulePush();
-  });
-
-  document.getElementById("clear-custom-wallpaper-btn")?.addEventListener("click", () => {
-    isSignedInUser = true;
-    customWallpaperUrl = "";
-    localStorage.removeItem("simulalert_custom_wallpaper");
-    const input = document.getElementById("custom-wallpaper-url");
-    if (input) input.value = "";
-    applyWallpaperLayer();
-    window.SimulAlertSync?.schedulePush();
-  });
-}
-
-window.applySyncedStateFromCloud = function applySyncedStateFromCloud({ savedItems: cloudSaved, progressData: cloudProgress, prefs } = {}) {
-  if (cloudSaved && typeof cloudSaved === "object") {
-    savedItems = cloudSaved;
-  }
-  if (cloudProgress && typeof cloudProgress === "object") {
-    progressData = cloudProgress;
-  }
-
-  const countEl = document.getElementById("wishlist-count");
-  if (countEl) countEl.textContent = Object.keys(savedItems).length;
-
-  if (prefs?.theme && (prefs.theme === "dark" || prefs.theme === "light") && prefs.theme !== currentTheme) {
-    currentTheme = prefs.theme;
-    localStorage.setItem("simulalert_theme", currentTheme);
-  }
-
-  setSignedInThemePerks(true, prefs);
-
-  if (prefs?.lang && I18N[prefs.lang] && prefs.lang !== currentLang) {
-    const langSelect = document.getElementById("lang-select");
-    if (langSelect) langSelect.value = prefs.lang;
-    applyLanguage(prefs.lang);
-  }
-  if (prefs?.gridMode) {
-    localStorage.setItem("simulalert_grid_layout_mode", prefs.gridMode);
-    initGridLayoutPicker();
-  }
-
-  wishlistSynced = false;
-  refreshSavedItemsDates();
-  updateGenreOptions();
-  renderAnime();
-  renderTop10Sidebar();
-};
-
 function initApp() {
-  syncStandaloneAppMode();
-  if (typeof window.matchMedia === "function") {
-    const standaloneMedia = window.matchMedia("(display-mode: standalone)");
-    if (typeof standaloneMedia.addEventListener === "function") {
-      standaloneMedia.addEventListener("change", syncStandaloneAppMode);
-    }
-  }
-
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -2677,19 +1935,11 @@ function initApp() {
       document.getElementById("news-view")?.classList.toggle("hidden", !isNews);
       document.getElementById("season-toggle")?.classList.toggle("hidden", isNews || isWishlist);
       document.getElementById("wishlist-toolbar")?.classList.toggle("hidden", !isWishlist);
-      document.getElementById("grid-picker-wrap")?.classList.toggle("hidden", isNews);
-      if (isNews) {
-        document.getElementById("grid-layout-menu")?.classList.add("hidden");
-        document.getElementById("grid-layout-btn")?.setAttribute("aria-expanded", "false");
-      }
 
       if (isNews) {
         fetchLiveNews();
       } else {
-        if (isWishlist) {
-          setWishlistStatusMessage(t("wishlist_backup_hint"));
-          refreshSavedItemsDates();
-        }
+        if (isWishlist) refreshSavedItemsDates();
         updateGenreOptions();
         renderAnime();
       }
@@ -2796,8 +2046,6 @@ function initApp() {
     langSelectEl.addEventListener("change", (e) => applyLanguage(e.target.value));
   }
 
-  initAnimeThemePerksListeners();
-
   window.addEventListener("offline", () => updateOfflineBanner(false));
   window.addEventListener("online", () => {
     updateOfflineBanner(true);
@@ -2811,14 +2059,11 @@ function initApp() {
 
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
-  applyActiveThemeState();
+  applyTheme(currentTheme);
   applyLanguage(currentLang);
   updateOfflineBanner(false);
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
-  initGridLayoutPicker();
-  startSidebarRotation();
-  window.SimulAlertSync?.init();
 }
 
 if (document.readyState === "loading") {
