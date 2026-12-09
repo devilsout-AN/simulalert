@@ -1,4 +1,4 @@
-const CACHE_VERSION = "myanimealert-v7";
+const CACHE_VERSION = "myanimealert-v8";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const POSTER_CACHE = `${CACHE_VERSION}-posters`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Cache-first for anime posters & image assets
+  // Cache-first for anime posters, banners & image assets
   if (request.method === "GET" && isPosterRequest(request, url)) {
     event.respondWith(
       caches.open(POSTER_CACHE).then(async (cache) => {
