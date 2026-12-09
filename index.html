@@ -38,7 +38,10 @@
             <option value="es">🌐 ES</option>
             <option value="ja">🌐 日本語</option>
           </select>
-          <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
+          <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
+          <button id="account-btn" class="icon-btn account-btn" type="button" aria-label="Account and cloud sync" title="Sign in to sync wishlist & progress">
+            👤 <span id="account-btn-label">Sign In</span>
+          </button>
         </div>
       </div>
     </div>
@@ -86,8 +89,8 @@
       <div id="wishlist-toolbar" class="wishlist-toolbar hidden">
         <span class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
         <div class="wishlist-toolbar-actions">
-          <button id="export-wishlist-btn" class="secondary-btn" data-i18n="btn_export">⬇ Export JSON</button>
-          <button id="import-wishlist-btn" class="secondary-btn" data-i18n="btn_import">⬆ Import JSON</button>
+          <button id="export-wishlist-btn" class="secondary-btn" type="button" data-i18n="btn_export">⬇ Export JSON</button>
+          <button id="import-wishlist-btn" class="secondary-btn" type="button" data-i18n="btn_import">⬆ Import JSON</button>
           <input type="file" id="import-wishlist-file" accept="application/json,.json" class="hidden" />
         </div>
       </div>
@@ -99,7 +102,7 @@
           <div id="loading" class="status-msg" data-i18n="loading_msg">Fetching seasonal simulcasts & posters...</div>
           <div id="anime-grid" class="anime-grid"></div>
           <div id="load-more-wrap" class="load-more-wrap hidden">
-            <button id="load-more-btn" class="load-more-btn" data-i18n="btn_load_more">Load More Anime</button>
+            <button id="load-more-btn" class="load-more-btn" type="button" data-i18n="btn_load_more">Load More Anime</button>
           </div>
         </div>
 
@@ -119,7 +122,7 @@
           <h2 data-i18n="news_title">Quick Simulcast Updates</h2>
           <p data-i18n="news_desc">Live anime announcements, trailers, and streaming license drops.</p>
         </div>
-        <button id="refresh-news-btn" class="secondary-btn" data-i18n="btn_refresh_news">↻ Refresh Feed</button>
+        <button id="refresh-news-btn" class="secondary-btn" type="button" data-i18n="btn_refresh_news">↻ Refresh Feed</button>
       </div>
 
       <div class="news-source-bar" id="news-source-bar">
@@ -133,7 +136,7 @@
       <div id="news-loading" class="status-msg hidden" data-i18n="news_loading">Fetching latest anime news...</div>
       <div id="news-list" class="news-list"></div>
       <div id="news-load-more-wrap" class="load-more-wrap hidden">
-        <button id="news-load-more-btn" class="load-more-btn" data-i18n="btn_more_news">Load More Articles</button>
+        <button id="news-load-more-btn" class="load-more-btn" type="button" data-i18n="btn_more_news">Load More Articles</button>
       </div>
     </section>
   </main>
@@ -149,12 +152,68 @@
   <div id="anime-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="modal-backdrop"></div>
     <div class="modal-card">
-      <button class="modal-close" id="modal-close" aria-label="Close modal">✕</button>
+      <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">✕</button>
       <div class="modal-body" id="modal-body"></div>
     </div>
   </div>
 
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-heading">
+    <div class="modal-backdrop" id="auth-modal-backdrop"></div>
+    <div class="modal-card auth-modal-card">
+      <button class="modal-close" id="auth-modal-close" type="button" aria-label="Close account modal">✕</button>
+
+      <div id="auth-logged-out-view">
+        <h2 id="auth-modal-heading" class="auth-heading">MyAnimeAlert Account</h2>
+        <p class="auth-subtext">Sign in or create an account to sync your wishlist and episode progress across devices.</p>
+
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab-btn active" type="button" data-auth-mode="signin">Sign In</button>
+          <button class="auth-tab-btn" type="button" data-auth-mode="signup">Create Account</button>
+          <button class="auth-tab-btn" type="button" data-auth-mode="reset">Reset Password</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <div id="auth-username-row" class="auth-field hidden">
+            <label for="auth-username">Display Username</label>
+            <input id="auth-username" type="text" autocomplete="username" placeholder="Choose a username" />
+          </div>
+
+          <div class="auth-field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+
+          <div id="auth-password-row" class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+          </div>
+
+          <button id="auth-submit-btn" class="wish-btn auth-submit-btn" type="submit">Sign In</button>
+        </form>
+      </div>
+
+      <div id="auth-logged-in-view" class="hidden">
+        <h2 class="auth-heading">Account & Cloud Sync</h2>
+        <p class="auth-subtext">Your watchlist, episode progress, and preferences are linked to your account.</p>
+
+        <div class="auth-account-card">
+          <div><strong>Username:</strong> <span id="account-username-display"></span></div>
+          <div><strong>Email:</strong> <span id="account-email-display"></span></div>
+        </div>
+
+        <div class="auth-logged-in-actions">
+          <button id="auth-sync-now-btn" class="secondary-btn" type="button">↻ Sync Now</button>
+          <button id="auth-signout-btn" class="secondary-btn" type="button">Sign Out</button>
+        </div>
+      </div>
+
+      <p id="auth-status-msg" class="auth-status-msg" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="fallback-api.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
