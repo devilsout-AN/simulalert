@@ -77,7 +77,7 @@ window.SimulAlertSync = (() => {
     const usernameInput = document.getElementById("auth-username");
     const passwordInput = document.getElementById("auth-password");
     if (usernameInput) usernameInput.required = mode === "signup";
-    if (passwordInput) passwordInput.required = mode !== "reset";
+    if (passwordInput) passwordInput.required = mode === "reset";
 
     if (submitBtn) {
       if (mode === "signup") submitBtn.textContent = "Create Account & Sync";
@@ -110,7 +110,11 @@ window.SimulAlertSync = (() => {
       prefs: {
         lang: localStorage.getItem("simulalert_lang") || "en",
         theme: localStorage.getItem("simulalert_theme") || "dark",
-        gridMode: localStorage.getItem("simulalert_grid_layout_mode") || "auto"
+        gridMode: localStorage.getItem("simulalert_grid_layout_mode") || "auto",
+        animeTheme: localStorage.getItem("simulalert_anime_theme") || "frieren",
+        wallpaperEnabled: JSON.parse(localStorage.getItem("simulalert_wallpaper_enabled") ?? "true"),
+        wallpaperDim: localStorage.getItem("simulalert_wallpaper_dim") || "medium",
+        customWallpaperUrl: localStorage.getItem("simulalert_custom_wallpaper") || ""
       }
     };
   }
@@ -165,6 +169,14 @@ window.SimulAlertSync = (() => {
       if (mergedPrefs.lang) localStorage.setItem("simulalert_lang", mergedPrefs.lang);
       if (mergedPrefs.theme) localStorage.setItem("simulalert_theme", mergedPrefs.theme);
       if (mergedPrefs.gridMode) localStorage.setItem("simulalert_grid_layout_mode", mergedPrefs.gridMode);
+      if (mergedPrefs.animeTheme) localStorage.setItem("simulalert_anime_theme", mergedPrefs.animeTheme);
+      if (typeof mergedPrefs.wallpaperEnabled === "boolean") {
+        localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(mergedPrefs.wallpaperEnabled));
+      }
+      if (mergedPrefs.wallpaperDim) localStorage.setItem("simulalert_wallpaper_dim", mergedPrefs.wallpaperDim);
+      if (typeof mergedPrefs.customWallpaperUrl === "string") {
+        localStorage.setItem("simulalert_custom_wallpaper", mergedPrefs.customWallpaperUrl);
+      }
 
       if (typeof window.applySyncedStateFromCloud === "function") {
         window.applySyncedStateFromCloud({
@@ -257,6 +269,9 @@ window.SimulAlertSync = (() => {
 
         if (data.session) {
           currentUser = data.user;
+          if (typeof window.setSignedInThemePerks === "function") {
+            window.setSignedInThemePerks(true);
+          }
           await pullAndMergeCloudData();
           setStatusText("Account created and synced!", "status-ok");
           setTimeout(closeAuthModal, 700);
@@ -267,6 +282,9 @@ window.SimulAlertSync = (() => {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = data.user;
+        if (typeof window.setSignedInThemePerks === "function") {
+          window.setSignedInThemePerks(true);
+        }
         await pullAndMergeCloudData();
         setStatusText("Signed in & synced!", "status-ok");
         setTimeout(closeAuthModal, 600);
@@ -283,6 +301,9 @@ window.SimulAlertSync = (() => {
     await sb.auth.signOut();
     currentUser = null;
     currentUsername = "";
+    if (typeof window.setSignedInThemePerks === "function") {
+      window.setSignedInThemePerks(false);
+    }
     updateNavbarAccountUI();
     renderAccountView();
     setStatusText("Signed out. Local data remains saved on this device.");
@@ -296,6 +317,7 @@ window.SimulAlertSync = (() => {
     document.getElementById("auth-signout-btn")?.addEventListener("click", handleSignOut);
     document.getElementById("auth-sync-now-btn")?.addEventListener("click", async () => {
       setStatusText("Syncing...");
+      await pushNow(true);
       await pullAndMergeCloudData();
       setStatusText("All data synced with cloud!", "status-ok");
     });
@@ -314,18 +336,32 @@ window.SimulAlertSync = (() => {
     const { data } = await sb.auth.getSession();
     if (data?.session?.user) {
       currentUser = data.session.user;
+      if (typeof window.setSignedInThemePerks === "function") {
+        window.setSignedInThemePerks(true);
+      }
       updateNavbarAccountUI();
       await pullAndMergeCloudData();
     } else {
+      if (typeof window.setSignedInThemePerks === "function") {
+        window.setSignedInThemePerks(false);
+      }
       updateNavbarAccountUI();
     }
 
     sb.auth.onAuthStateChange(async (event, session) => {
       currentUser = session?.user || null;
-      if (!currentUser) currentUsername = "";
+      if (!currentUser) {
+        currentUsername = "";
+        if (typeof window.setSignedInThemePerks === "function") {
+          window.setSignedInThemePerks(false);
+        }
+      }
       updateNavbarAccountUI();
       renderAccountView();
       if (event === "SIGNED_IN" && currentUser) {
+        if (typeof window.setSignedInThemePerks === "function") {
+          window.setSignedInThemePerks(true);
+        }
         await pullAndMergeCloudData();
       }
     });
@@ -337,6 +373,7 @@ window.SimulAlertSync = (() => {
 
   return {
     init,
+    pushNow,
     schedulePush,
     openAuthModal
   };
