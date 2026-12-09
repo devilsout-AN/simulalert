@@ -211,12 +211,19 @@ body.light-mode[data-wallpaper-dim="heavy"] {
   padding: 0;
 }
 
+html {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   position: relative;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -280,6 +287,7 @@ body.has-offline-banner {
   position: sticky;
   top: 0;
   z-index: 90;
+  max-width: 100%;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
@@ -291,6 +299,7 @@ body.has-offline-banner .navbar {
 
 .nav-container {
   max-width: 1360px;
+  width: 100%;
   margin: 0 auto;
   padding: 0.75rem 1.25rem;
   display: flex;
@@ -304,6 +313,7 @@ body.has-offline-banner .navbar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .brand h1 {
@@ -321,15 +331,18 @@ body.has-offline-banner .navbar {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   padding: 0.25rem;
   border-radius: 12px;
   border: 1px solid var(--border);
+  max-width: 100%;
 }
 
 .tab-btn {
@@ -358,8 +371,10 @@ body.has-offline-banner .navbar {
 
 .pref-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  max-width: 100%;
 }
 
 .pref-controls select,
@@ -372,6 +387,7 @@ body.has-offline-banner .navbar {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  max-width: 100%;
 }
 
 .icon-btn:hover,
@@ -451,6 +467,7 @@ body.has-offline-banner .navbar {
 /* Container & Hero */
 .container {
   max-width: 1360px;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -462,6 +479,12 @@ body.has-offline-banner .navbar {
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
+  max-width: 100%;
+}
+
+.hero-content {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .hero-pill {
@@ -500,6 +523,7 @@ body.has-offline-banner .navbar {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  max-width: calc(100% - 2.5rem);
 }
 
 .top-controls {
@@ -512,11 +536,13 @@ body.has-offline-banner .navbar {
 
 .season-toggle {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   background: var(--bg);
   padding: 0.3rem;
   border-radius: 12px;
   border: 1px solid var(--border);
+  max-width: 100%;
 }
 
 .season-btn {
@@ -538,13 +564,17 @@ body.has-offline-banner .navbar {
 
 .search-sort-group {
   display: flex;
-  flex: 1 1 360px;
+  flex: 1 1 320px;
   flex-wrap: wrap;
   gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 #search-input {
-  flex: 1 1 220px;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
@@ -559,6 +589,7 @@ body.has-offline-banner .navbar {
 }
 
 .search-sort-group select {
+  max-width: 100%;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
@@ -628,6 +659,7 @@ body.has-offline-banner .navbar {
 
 .wishlist-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -649,6 +681,7 @@ body.has-offline-banner .navbar {
 /* Main Layout + Left Top 10 Sidebar (Website Default) */
 #anime-view {
   padding: 0 1.25rem 3rem;
+  max-width: 100%;
 }
 
 .browse-layout {
@@ -656,6 +689,12 @@ body.has-offline-banner .navbar {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
+  max-width: 100%;
+}
+
+.browse-layout > .main-content,
+.browse-layout > .top-sidebar {
+  min-width: 0;
 }
 
 .browse-layout > .top-sidebar {
@@ -664,7 +703,7 @@ body.has-offline-banner .navbar {
 
 @media (max-width: 1024px) {
   .browse-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -710,14 +749,14 @@ body.is-standalone-app #anime-view .anime-grid {
 #anime-view .anime-grid {
   --grid-min-card: 210px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-card), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-min-card), 100%), 1fr));
   gap: 1.15rem;
 }
 
 @media (max-width: 600px) {
   #anime-view .anime-grid {
     --grid-min-card: 145px;
-    grid-template-columns: repeat(auto-fill, minmax(var(--grid-min-card), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-min-card), 100%), 1fr));
     gap: 0.75rem;
   }
 }
@@ -740,7 +779,7 @@ body.is-standalone-app #anime-view .anime-grid {
 }
 
 #anime-view .anime-grid[data-cols="compact"] {
-  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(135px, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -753,6 +792,7 @@ body.is-standalone-app #anime-view .anime-grid {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
   box-shadow: var(--shadow);
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
@@ -1046,6 +1086,7 @@ body.is-standalone-app #anime-view .anime-grid {
   border-radius: 16px;
   padding: 1.1rem;
   box-shadow: var(--shadow);
+  max-width: 100%;
 }
 
 .sidebar-header h3 {
@@ -1075,6 +1116,7 @@ body.is-standalone-app #anime-view .anime-grid {
   padding: 0.45rem;
   border-radius: 10px;
   cursor: pointer;
+  min-width: 0;
   transition: background-color 0.18s ease;
 }
 
@@ -1112,6 +1154,7 @@ body.is-standalone-app #anime-view .anime-grid {
 
 .top-10-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   font-size: 0.73rem;
   color: var(--text-muted);
@@ -1126,6 +1169,7 @@ body.is-standalone-app #anime-view .anime-grid {
 /* News View */
 #news-view {
   padding: 0 1.25rem 3rem;
+  max-width: 100%;
 }
 
 .news-header {
@@ -1156,7 +1200,7 @@ body.is-standalone-app #anime-view .anime-grid {
 
 .news-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1.15rem;
 }
 
@@ -1170,6 +1214,7 @@ body.is-standalone-app #anime-view .anime-grid {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   box-shadow: var(--shadow);
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
@@ -1611,4 +1656,93 @@ body.is-standalone-app .top-10-sidebar {
   order: 99;
   margin-top: auto;
   align-self: stretch;
+}
+
+/* Mobile Responsive Alignment & Overflow Guard */
+@media (max-width: 768px) {
+  .nav-container {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0.7rem 0.85rem;
+    gap: 0.6rem;
+  }
+
+  .nav-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .tabs {
+    justify-content: center;
+  }
+
+  .tab-btn {
+    font-size: 0.82rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .pref-controls {
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .pref-controls select,
+  .icon-btn {
+    padding: 0.38rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .hero {
+    margin: 1rem auto 0.5rem;
+    padding: 0 0.85rem;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .hero p {
+    margin-inline: auto;
+    font-size: 0.88rem;
+  }
+
+  .filter-bar {
+    margin: 0.65rem 0.85rem 1rem;
+    padding: 0.75rem 0.85rem;
+    max-width: calc(100% - 1.7rem);
+  }
+
+  .top-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .season-toggle {
+    justify-content: center;
+  }
+
+  .season-btn {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.84rem;
+  }
+
+  .search-sort-group {
+    flex: none;
+    width: 100%;
+  }
+
+  .platform-filters {
+    justify-content: center;
+  }
+
+  #anime-view,
+  #news-view {
+    padding: 0 0.85rem 2.5rem;
+  }
+
+  .browse-layout {
+    gap: 1.15rem;
+  }
 }
