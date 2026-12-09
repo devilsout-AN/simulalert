@@ -1,6 +1,6 @@
 {
-  "name": "SimulAlert — Anime Release Tracker",
-  "short_name": "SimulAlert",
+  "name": "MyAnimeAlert — Anime Release Tracker",
+  "short_name": "MyAnimeAlert",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
