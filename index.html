@@ -196,7 +196,7 @@
             <input id="auth-username" type="text" autocomplete="username" placeholder="Choose a username" />
           </div>
 
-          <div class="auth-field">
+          <div id="auth-email-row" class="auth-field">
             <label for="auth-email">Email</label>
             <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
           </div>
@@ -207,6 +207,25 @@
           </div>
 
           <button id="auth-submit-btn" class="wish-btn auth-submit-btn" type="submit">Sign In</button>
+        </form>
+      </div>
+
+      <div id="auth-recovery-view" class="hidden">
+        <h2 class="auth-heading">Set New Password</h2>
+        <p class="auth-subtext">Enter a new password for your MyAnimeAlert account.</p>
+
+        <form id="auth-recovery-form" class="auth-form">
+          <div class="auth-field">
+            <label for="auth-new-password">New Password</label>
+            <input id="auth-new-password" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required />
+          </div>
+
+          <div class="auth-field">
+            <label for="auth-confirm-password">Confirm New Password</label>
+            <input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="6" placeholder="Re-enter new password" required />
+          </div>
+
+          <button id="auth-recovery-submit-btn" class="wish-btn auth-submit-btn" type="submit">Save New Password</button>
         </form>
       </div>
 
