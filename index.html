@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#090d16" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="SimulAlert" />
+  <meta name="apple-mobile-web-app-title" content="MyAnimeAlert" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SimulAlert — Anime Release Tracker & Wishlist</title>
+  <title>MyAnimeAlert — Anime Release Tracker & Wishlist</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -22,7 +22,7 @@
     <div class="nav-container">
       <div class="brand">
         <span class="logo-icon">🔔</span>
-        <h1>Simul<span>Alert</span></h1>
+        <h1>MyAnime<span>Alert</span></h1>
       </div>
 
       <div class="nav-right">
@@ -38,34 +38,7 @@
             <option value="es">🌐 ES</option>
             <option value="ja">🌐 日本語</option>
           </select>
-          <div class="grid-picker-wrap" id="grid-picker-wrap">
-            <button id="grid-layout-btn" type="button" class="icon-btn grid-icon-btn" aria-label="Grid layout" aria-expanded="false" title="Grid columns / rows">
-              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <rect x="1.5" y="1.5" width="3.5" height="3.5" rx="0.8" />
-                <rect x="6.25" y="1.5" width="3.5" height="3.5" rx="0.8" />
-                <rect x="11" y="1.5" width="3.5" height="3.5" rx="0.8" />
-                <rect x="1.5" y="6.25" width="3.5" height="3.5" rx="0.8" />
-                <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.8" />
-                <rect x="11" y="6.25" width="3.5" height="3.5" rx="0.8" />
-                <rect x="1.5" y="11" width="3.5" height="3.5" rx="0.8" />
-                <rect x="6.25" y="11" width="3.5" height="3.5" rx="0.8" />
-                <rect x="11" y="11" width="3.5" height="3.5" rx="0.8" />
-              </svg>
-            </button>
-            <div id="grid-layout-menu" class="grid-layout-menu hidden" role="menu">
-              <button type="button" class="grid-option-btn active" data-grid-cols="auto">Auto (Default)</button>
-              <button type="button" class="grid-option-btn" data-grid-cols="2">2 Columns</button>
-              <button type="button" class="grid-option-btn" data-grid-cols="3">3 Columns</button>
-              <button type="button" class="grid-option-btn" data-grid-cols="4">4 Columns</button>
-              <button type="button" class="grid-option-btn" data-grid-cols="5">5 Columns</button>
-              <button type="button" class="grid-option-btn" data-grid-cols="compact">More Rows (Compact)</button>
-            </div>
-          </div>
           <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
-          <button id="account-btn" type="button" class="icon-btn account-btn" title="Sign in to sync wishlist, progress & anime themes">
-            <span>☁️</span>
-            <span id="account-btn-label">Sign In</span>
-          </button>
         </div>
       </div>
     </div>
@@ -111,7 +84,7 @@
       </div>
 
       <div id="wishlist-toolbar" class="wishlist-toolbar hidden">
-        <span id="wishlist-status-msg" class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
+        <span class="wishlist-toolbar-label" data-i18n="wishlist_backup_hint">Back up or restore your saved watchlist:</span>
         <div class="wishlist-toolbar-actions">
           <button id="export-wishlist-btn" class="secondary-btn" data-i18n="btn_export">⬇ Export JSON</button>
           <button id="import-wishlist-btn" class="secondary-btn" data-i18n="btn_import">⬆ Import JSON</button>
@@ -122,14 +95,6 @@
 
     <section id="anime-view">
       <div class="browse-layout">
-        <aside class="top-sidebar" aria-label="Top 10 Rated of All Time">
-          <div class="sidebar-header">
-            <h3 data-i18n="top_10_title">🏆 Top 10 of All Time</h3>
-            <span class="sidebar-sub" data-i18n="top_10_sub">Highest rated anime series & films</span>
-          </div>
-          <ol id="top-10-list" class="top-10-list"></ol>
-        </aside>
-
         <div class="main-content">
           <div id="loading" class="status-msg" data-i18n="loading_msg">Fetching seasonal simulcasts & posters...</div>
           <div id="anime-grid" class="anime-grid"></div>
@@ -137,6 +102,14 @@
             <button id="load-more-btn" class="load-more-btn" data-i18n="btn_load_more">Load More Anime</button>
           </div>
         </div>
+
+        <aside class="top-sidebar" aria-label="Top 10 Rated of All Time">
+          <div class="sidebar-header">
+            <h3 data-i18n="top_10_title">🏆 Top 10 of All Time</h3>
+            <span class="sidebar-sub" data-i18n="top_10_sub">Highest rated anime series & films</span>
+          </div>
+          <ol id="top-10-list" class="top-10-list"></ol>
+        </aside>
       </div>
     </section>
 
@@ -167,7 +140,7 @@
 
   <footer class="site-footer">
     <p>
-      <strong>SimulAlert</strong> is an unofficial anime discovery and release tracker and does not host or stream any video content.
+      <strong>MyAnimeAlert</strong> is an unofficial anime discovery and release tracker and does not host or stream any video content.
       All anime titles, synopses, and cover artwork belong to their respective studios, publishers, and rights holders.
       Metadata and schedules powered by AniList, Jikan, and Kitsu.
     </p>
@@ -181,101 +154,7 @@
     </div>
   </div>
 
-  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-backdrop" id="auth-modal-backdrop"></div>
-    <div class="modal-card auth-modal-card">
-      <button class="modal-close" id="auth-modal-close" aria-label="Close account modal">✕</button>
-      <h2 id="auth-modal-title" class="auth-heading">☁️ SimulAlert Cloud Sync</h2>
-      <p class="auth-subtext">Sync your wishlist, watched episodes, anime themes, and wallpapers across devices.</p>
-
-      <div id="auth-logged-out-view">
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab-btn active" data-auth-mode="signin">Sign In</button>
-          <button type="button" class="auth-tab-btn" data-auth-mode="signup">Create Account</button>
-          <button type="button" class="auth-tab-btn" data-auth-mode="reset">Reset Password</button>
-        </div>
-
-        <form id="auth-form" class="auth-form">
-          <div id="auth-username-row" class="auth-field hidden">
-            <label for="auth-username">Display Username</label>
-            <input id="auth-username" type="text" autocomplete="username" minlength="3" placeholder="e.g. simul_fan" />
-          </div>
-
-          <div class="auth-field">
-            <label for="auth-email">Email</label>
-            <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com" />
-          </div>
-
-          <div id="auth-password-row" class="auth-field">
-            <label for="auth-password">Password</label>
-            <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required placeholder="••••••••" />
-          </div>
-
-          <button id="auth-submit-btn" type="submit" class="wish-btn auth-submit-btn">Sign In</button>
-        </form>
-
-        <div class="perk-locked-note">
-          ✨ <strong>Member Perk:</strong> Sign up or sign in to unlock 10 anime-inspired themes & background wallpapers.
-        </div>
-      </div>
-
-      <div id="auth-logged-in-view" class="hidden">
-        <div class="auth-account-card">
-          <div><strong>Account:</strong> <span id="account-username-display"></span></div>
-          <div><strong>Email:</strong> <span id="account-email-display"></span></div>
-        </div>
-
-        <div class="perk-section">
-          <div class="perk-header">
-            <span class="perk-title">🎨 Anime Theme Pack (10 Themes)</span>
-            <span class="perk-badge">Member Perk</span>
-          </div>
-
-          <div class="auth-field">
-            <label for="anime-theme-select">Anime Theme Preset</label>
-            <select id="anime-theme-select" class="perk-select"></select>
-          </div>
-
-          <div id="theme-swatches" class="theme-swatches" aria-hidden="true"></div>
-
-          <div class="wallpaper-controls">
-            <label class="wallpaper-toggle-label">
-              <input id="wallpaper-toggle" type="checkbox" checked />
-              <span>Show Theme Wallpaper</span>
-            </label>
-
-            <div class="auth-field wallpaper-dim-field">
-              <label for="wallpaper-dim-select">Wallpaper Dimming</label>
-              <select id="wallpaper-dim-select" class="perk-select">
-                <option value="light">Subtle (58% scrim)</option>
-                <option value="medium" selected>Balanced (74% scrim)</option>
-                <option value="heavy">High Contrast (86% scrim)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="auth-field">
-            <label for="custom-wallpaper-url">Custom Wallpaper Image URL (Optional)</label>
-            <div class="custom-wallpaper-row">
-              <input id="custom-wallpaper-url" type="url" placeholder="https://... or ./wallpapers/custom.jpg" />
-              <button id="clear-custom-wallpaper-btn" type="button" class="secondary-btn">Reset</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="auth-logged-in-actions">
-          <button id="auth-sync-now-btn" type="button" class="secondary-btn">↻ Sync Now</button>
-          <button id="auth-signout-btn" type="button" class="secondary-btn">Sign Out</button>
-        </div>
-      </div>
-
-      <p id="auth-status-msg" class="auth-status-msg" role="status" aria-live="polite"></p>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="fallback-api.js"></script>
-  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
