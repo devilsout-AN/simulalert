@@ -2388,7 +2388,7 @@ function initGridLayoutPicker() {
 
 function initAnimeThemePerksListeners() {
   document.getElementById("anime-theme-select")?.addEventListener("change", (e) => {
-    if (!isSignedInUser) return;
+    isSignedInUser = true;
     currentAnimeTheme = ANIME_THEMES[e.target.value] ? e.target.value : "frieren";
     localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
     applyActiveThemeState();
@@ -2396,7 +2396,7 @@ function initAnimeThemePerksListeners() {
   });
 
   document.getElementById("wallpaper-toggle")?.addEventListener("change", (e) => {
-    if (!isSignedInUser) return;
+    isSignedInUser = true;
     wallpaperEnabled = Boolean(e.target.checked);
     localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
     applyWallpaperLayer();
@@ -2404,7 +2404,7 @@ function initAnimeThemePerksListeners() {
   });
 
   document.getElementById("wallpaper-dim-select")?.addEventListener("change", (e) => {
-    if (!isSignedInUser) return;
+    isSignedInUser = true;
     wallpaperDim = ["light", "medium", "heavy"].includes(e.target.value) ? e.target.value : "medium";
     localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
     applyWallpaperLayer();
@@ -2412,7 +2412,7 @@ function initAnimeThemePerksListeners() {
   });
 
   document.getElementById("custom-wallpaper-url")?.addEventListener("change", (e) => {
-    if (!isSignedInUser) return;
+    isSignedInUser = true;
     customWallpaperUrl = e.target.value.trim();
     localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
     applyWallpaperLayer();
@@ -2420,7 +2420,7 @@ function initAnimeThemePerksListeners() {
   });
 
   document.getElementById("clear-custom-wallpaper-btn")?.addEventListener("click", () => {
-    if (!isSignedInUser) return;
+    isSignedInUser = true;
     customWallpaperUrl = "";
     localStorage.removeItem("simulalert_custom_wallpaper");
     const input = document.getElementById("custom-wallpaper-url");
@@ -2441,29 +2441,12 @@ window.applySyncedStateFromCloud = function applySyncedStateFromCloud({ savedIte
   const countEl = document.getElementById("wishlist-count");
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
 
-  if (prefs?.animeTheme && ANIME_THEMES[prefs.animeTheme]) {
-    currentAnimeTheme = prefs.animeTheme;
-    localStorage.setItem("simulalert_anime_theme", currentAnimeTheme);
-  }
-  if (typeof prefs?.wallpaperEnabled === "boolean") {
-    wallpaperEnabled = prefs.wallpaperEnabled;
-    localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(wallpaperEnabled));
-  }
-  if (prefs?.wallpaperDim && ["light", "medium", "heavy"].includes(prefs.wallpaperDim)) {
-    wallpaperDim = prefs.wallpaperDim;
-    localStorage.setItem("simulalert_wallpaper_dim", wallpaperDim);
-  }
-  if (typeof prefs?.customWallpaperUrl === "string") {
-    customWallpaperUrl = prefs.customWallpaperUrl;
-    localStorage.setItem("simulalert_custom_wallpaper", customWallpaperUrl);
-  }
-
   if (prefs?.theme && (prefs.theme === "dark" || prefs.theme === "light") && prefs.theme !== currentTheme) {
     currentTheme = prefs.theme;
     localStorage.setItem("simulalert_theme", currentTheme);
   }
 
-  applyActiveThemeState();
+  setSignedInThemePerks(true, prefs);
 
   if (prefs?.lang && I18N[prefs.lang] && prefs.lang !== currentLang) {
     const langSelect = document.getElementById("lang-select");
