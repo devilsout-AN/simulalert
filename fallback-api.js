@@ -1,4 +1,4 @@
-window.SimulAlertFallback = {
+window.MyAnimeAlertFallback = {
   async fetchAnime({ limit = 20, offset = 0 } = {}) {
     const res = await fetch(`https://kitsu.io/api/edge/anime?page[limit]=${limit}&page[offset]=${offset}`);
     if (!res.ok) throw new Error(`Kitsu ${res.status}`);
