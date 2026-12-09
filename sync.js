@@ -1,6 +1,7 @@
 // SimulAlert Cloud Auth & Two-Way Sync (Supabase)
 const SUPABASE_URL = "https://nwkikdsuuirkyhipkwsh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Zl66OJmA9Rv3z4bqr_t2Gw_EkLmZChT";
+const LAST_SYNCED_USER_KEY = "simulalert_last_synced_user_id";
 
 window.SimulAlertSync = (() => {
   let sb = null;
@@ -77,7 +78,7 @@ window.SimulAlertSync = (() => {
     const usernameInput = document.getElementById("auth-username");
     const passwordInput = document.getElementById("auth-password");
     if (usernameInput) usernameInput.required = mode === "signup";
-    if (passwordInput) passwordInput.required = mode === "reset";
+    if (passwordInput) passwordInput.required = mode !== "reset";
 
     if (submitBtn) {
       if (mode === "signup") submitBtn.textContent = "Create Account & Sync";
@@ -119,106 +120,124 @@ window.SimulAlertSync = (() => {
     };
   }
 
+  function clearStaleLocalUserStateIfNeeded(userId) {
+    const previousUserId = localStorage.getItem(LAST_SYNCED_USER_KEY);
+    if (previousUserId && previousUserId !== userId) {
+      localStorage.removeItem("simulalert_saved_items");
+      localStorage.removeItem("simulalert_progress");
+      localStorage.removeItem("simulalert_custom_wallpaper");
+    }
+    localStorage.setItem(LAST_SYNCED_USER_KEY, userId);
+  }
+
   async function pullAndMergeCloudData() {
     if (!sb || !currentUser || (typeof navigator !== "undefined" && !navigator.onLine)) return;
 
-    const { data, error } = await sb
-      .from("user_sync")
-      .select("username, saved_items, progress, prefs")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
+    try {
+      clearStaleLocalUserStateIfNeeded(currentUser.id);
 
-    if (error) {
-      console.warn("SimulAlert sync pull error:", error.message);
-      return;
-    }
+      const { data, error } = await sb
+        .from("user_sync")
+        .select("username, saved_items, progress, prefs")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
 
-    const local = getLocalSnapshot();
+      if (error) {
+        console.warn("SimulAlert sync pull error:", error.message);
+        return;
+      }
 
-    if (!data) {
-      // First sign-in on this account: seed cloud with existing local data
-      const fallbackUser =
-        currentUsername ||
-        currentUser.user_metadata?.username ||
-        (currentUser.email ? currentUser.email.split("@")[0] : `user_${currentUser.id.slice(0, 6)}`);
-      currentUsername = fallbackUser;
-      await pushNow(true);
+      const local = getLocalSnapshot();
+
+      if (!data) {
+        const fallbackUser =
+          currentUsername ||
+          currentUser.user_metadata?.username ||
+          (currentUser.email ? currentUser.email.split("@")[0] : `user_${currentUser.id.slice(0, 6)}`);
+        currentUsername = fallbackUser;
+        await pushNow(true);
+        updateNavbarAccountUI();
+        renderAccountView();
+        return;
+      }
+
+      currentUsername = data.username || currentUsername;
+      isApplyingRemote = true;
+      try {
+        const mergedSaved = { ...(data.saved_items || {}), ...local.saved_items };
+        const mergedProgress = { ...(data.progress || {}) };
+        Object.entries(local.progress || {}).forEach(([id, count]) => {
+          const remoteVal = Number(mergedProgress[id] || 0);
+          const localVal = Number(count || 0);
+          if (localVal > remoteVal) mergedProgress[id] = localVal;
+        });
+
+        const mergedPrefs = {
+          ...local.prefs,
+          ...(data.prefs || {})
+        };
+
+        localStorage.setItem("simulalert_saved_items", JSON.stringify(mergedSaved));
+        localStorage.setItem("simulalert_progress", JSON.stringify(mergedProgress));
+        if (mergedPrefs.lang) localStorage.setItem("simulalert_lang", mergedPrefs.lang);
+        if (mergedPrefs.theme) localStorage.setItem("simulalert_theme", mergedPrefs.theme);
+        if (mergedPrefs.gridMode) localStorage.setItem("simulalert_grid_layout_mode", mergedPrefs.gridMode);
+        if (mergedPrefs.animeTheme) localStorage.setItem("simulalert_anime_theme", mergedPrefs.animeTheme);
+        if (typeof mergedPrefs.wallpaperEnabled === "boolean") {
+          localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(mergedPrefs.wallpaperEnabled));
+        }
+        if (mergedPrefs.wallpaperDim) localStorage.setItem("simulalert_wallpaper_dim", mergedPrefs.wallpaperDim);
+        if (typeof mergedPrefs.customWallpaperUrl === "string") {
+          localStorage.setItem("simulalert_custom_wallpaper", mergedPrefs.customWallpaperUrl);
+        }
+
+        if (typeof window.applySyncedStateFromCloud === "function") {
+          window.applySyncedStateFromCloud({
+            savedItems: mergedSaved,
+            progressData: mergedProgress,
+            prefs: mergedPrefs
+          });
+        }
+      } finally {
+        isApplyingRemote = false;
+      }
+
       updateNavbarAccountUI();
       renderAccountView();
-      return;
+      await pushNow(true);
+    } catch (err) {
+      console.warn("SimulAlert sync pull failed:", err?.message || err);
     }
-
-    currentUsername = data.username || currentUsername;
-    isApplyingRemote = true;
-    try {
-      const mergedSaved = { ...(data.saved_items || {}), ...local.saved_items };
-      const mergedProgress = { ...(data.progress || {}) };
-      Object.entries(local.progress || {}).forEach(([id, count]) => {
-        const remoteVal = Number(mergedProgress[id] || 0);
-        const localVal = Number(count || 0);
-        if (localVal > remoteVal) mergedProgress[id] = localVal;
-      });
-
-      const mergedPrefs = {
-        ...local.prefs,
-        ...(data.prefs || {})
-      };
-
-      localStorage.setItem("simulalert_saved_items", JSON.stringify(mergedSaved));
-      localStorage.setItem("simulalert_progress", JSON.stringify(mergedProgress));
-      if (mergedPrefs.lang) localStorage.setItem("simulalert_lang", mergedPrefs.lang);
-      if (mergedPrefs.theme) localStorage.setItem("simulalert_theme", mergedPrefs.theme);
-      if (mergedPrefs.gridMode) localStorage.setItem("simulalert_grid_layout_mode", mergedPrefs.gridMode);
-      if (mergedPrefs.animeTheme) localStorage.setItem("simulalert_anime_theme", mergedPrefs.animeTheme);
-      if (typeof mergedPrefs.wallpaperEnabled === "boolean") {
-        localStorage.setItem("simulalert_wallpaper_enabled", JSON.stringify(mergedPrefs.wallpaperEnabled));
-      }
-      if (mergedPrefs.wallpaperDim) localStorage.setItem("simulalert_wallpaper_dim", mergedPrefs.wallpaperDim);
-      if (typeof mergedPrefs.customWallpaperUrl === "string") {
-        localStorage.setItem("simulalert_custom_wallpaper", mergedPrefs.customWallpaperUrl);
-      }
-
-      if (typeof window.applySyncedStateFromCloud === "function") {
-        window.applySyncedStateFromCloud({
-          savedItems: mergedSaved,
-          progressData: mergedProgress,
-          prefs: mergedPrefs
-        });
-      }
-    } finally {
-      isApplyingRemote = false;
-    }
-
-    updateNavbarAccountUI();
-    renderAccountView();
-    // Push merged result back so cloud has any offline additions
-    await pushNow(true);
   }
 
   async function pushNow(force = false) {
     if (isApplyingRemote && !force) return;
     if (!sb || !currentUser || (typeof navigator !== "undefined" && !navigator.onLine)) return;
 
-    const snap = getLocalSnapshot();
-    const fallbackUser =
-      currentUsername ||
-      currentUser.user_metadata?.username ||
-      (currentUser.email ? currentUser.email.split("@")[0] : `user_${currentUser.id.slice(0, 6)}`);
+    try {
+      const snap = getLocalSnapshot();
+      const fallbackUser =
+        currentUsername ||
+        currentUser.user_metadata?.username ||
+        (currentUser.email ? currentUser.email.split("@")[0] : `user_${currentUser.id.slice(0, 6)}`);
 
-    const { error } = await sb.from("user_sync").upsert(
-      {
-        user_id: currentUser.id,
-        username: fallbackUser,
-        saved_items: snap.saved_items,
-        progress: snap.progress,
-        prefs: snap.prefs,
-        updated_at: new Date().toISOString()
-      },
-      { onConflict: "user_id" }
-    );
+      const { error } = await sb.from("user_sync").upsert(
+        {
+          user_id: currentUser.id,
+          username: fallbackUser,
+          saved_items: snap.saved_items,
+          progress: snap.progress,
+          prefs: snap.prefs,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "user_id" }
+      );
 
-    if (error) {
-      console.warn("SimulAlert sync push error:", error.message);
+      if (error) {
+        console.warn("SimulAlert sync push error:", error.message);
+      }
+    } catch (err) {
+      console.warn("SimulAlert sync push failed:", err?.message || err);
     }
   }
 
@@ -298,7 +317,11 @@ window.SimulAlertSync = (() => {
 
   async function handleSignOut() {
     if (!sb) return;
-    await sb.auth.signOut();
+    try {
+      await sb.auth.signOut();
+    } catch (err) {
+      console.warn("SimulAlert sign-out warning:", err?.message || err);
+    }
     currentUser = null;
     currentUsername = "";
     if (typeof window.setSignedInThemePerks === "function") {
