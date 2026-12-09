@@ -30,52 +30,52 @@ const animeArtworkCache = new Map();
 const ANIME_THEME_CONFIGS = {
   "frieren": {
     cssClass: "anime-theme-frieren",
-    searchTitle: "Frieren: Beyond Journey's End",
+    localFile: "./wallpapers/frieren.jpg",
     fallbackBg: "radial-gradient(circle at 20% 20%, rgba(94, 161, 156, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.18), transparent 55%)"
   },
   "black-clover": {
     cssClass: "anime-theme-black-clover",
-    searchTitle: "Black Clover",
+    localFile: "./wallpapers/black-clover.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(225, 29, 72, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.16), transparent 55%)"
   },
   "fmab": {
     cssClass: "anime-theme-fmab",
-    searchTitle: "Fullmetal Alchemist: Brotherhood",
+    localFile: "./wallpapers/fmab.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(217, 119, 6, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(185, 28, 28, 0.20), transparent 55%)"
   },
   "chainsaw-man": {
     cssClass: "anime-theme-chainsaw-man",
-    searchTitle: "Chainsaw Man",
+    localFile: "./wallpapers/chainsaw-man.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(239, 68, 68, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(234, 88, 12, 0.18), transparent 55%)"
   },
   "aot": {
     cssClass: "anime-theme-aot",
-    searchTitle: "Attack on Titan",
+    localFile: "./wallpapers/aot.jpg",
     fallbackBg: "radial-gradient(circle at 20% 25%, rgba(22, 163, 74, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(180, 83, 9, 0.18), transparent 55%)"
   },
   "dungeon-meshi": {
     cssClass: "anime-theme-dungeon-meshi",
-    searchTitle: "Delicious in Dungeon",
+    localFile: "./wallpapers/dungeon-meshi.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(234, 179, 8, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(101, 163, 13, 0.18), transparent 55%)"
   },
   "demon-slayer": {
     cssClass: "anime-theme-demon-slayer",
-    searchTitle: "Demon Slayer: Kimetsu no Yaiba",
+    localFile: "./wallpapers/demon-slayer.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(249, 115, 22, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(139, 92, 246, 0.20), transparent 55%)"
   },
   "jjk": {
     cssClass: "anime-theme-jjk",
-    searchTitle: "Jujutsu Kaisen",
+    localFile: "./wallpapers/jjk.jpg",
     fallbackBg: "radial-gradient(circle at 22% 20%, rgba(139, 92, 246, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(59, 130, 246, 0.20), transparent 55%)"
   },
   "dandadan": {
     cssClass: "anime-theme-dandadan",
-    searchTitle: "DAN DA DAN",
+    localFile: "./wallpapers/dandadan.jpg",
     fallbackBg: "radial-gradient(circle at 20% 20%, rgba(6, 182, 212, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.20), transparent 55%)"
   },
   "evangelion": {
     cssClass: "anime-theme-evangelion",
-    searchTitle: "Neon Genesis Evangelion",
+    localFile: "./wallpapers/evangelion.jpg",
     fallbackBg: "radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.30), transparent 55%), radial-gradient(circle at 80% 75%, rgba(132, 204, 22, 0.20), transparent 55%)"
   }
 };
@@ -448,27 +448,18 @@ async function resolveAnimeThemeArtwork(themeKey) {
   if (animeArtworkCache.has(themeKey)) {
     return animeArtworkCache.get(themeKey);
   }
+
+  const localPath = cfg.localFile || `./wallpapers/${themeKey}.jpg`;
   try {
-    const query = `query ($search: String) {
-      Media(type: ANIME, search: $search, isAdult: false, sort: POPULARITY_DESC) {
-        bannerImage
-        coverImage { extraLarge }
-      }
-    }`;
-    const res = await fetchWithTimeout("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ query, variables: { search: cfg.searchTitle } })
-    }, 6000);
-    if (!res.ok) throw new Error("AniList artwork " + res.status);
-    const json = await res.json();
-    const media = json.data?.Media;
-    const url = media?.bannerImage || media?.coverImage?.extraLarge || "";
-    animeArtworkCache.set(themeKey, url);
-    return url;
-  } catch (_) {
-    return "";
-  }
+    const res = await fetchWithTimeout(localPath, { cache: "no-cache" }, 4000);
+    if (res.ok) {
+      animeArtworkCache.set(themeKey, localPath);
+      return localPath;
+    }
+  } catch (_) {}
+
+  animeArtworkCache.set(themeKey, "");
+  return "";
 }
 
 async function applyAnimeThemeAndWallpaper(themeKey, enabled = wallpaperEnabled, customUrl = customWallpaperUrl) {
@@ -508,11 +499,11 @@ async function applyAnimeThemeAndWallpaper(themeKey, enabled = wallpaperEnabled,
     return;
   }
 
-  const fetchedUrl = await resolveAnimeThemeArtwork(key);
+  const localUrl = await resolveAnimeThemeArtwork(key);
   if (currentAnimeTheme !== key || !wallpaperEnabled || customWallpaperUrl) return;
 
-  if (fetchedUrl) {
-    document.documentElement.style.setProperty("--wallpaper-image", `url("${fetchedUrl}")`);
+  if (localUrl) {
+    document.documentElement.style.setProperty("--wallpaper-image", `url("${localUrl}")`);
   } else {
     document.documentElement.style.setProperty("--wallpaper-image", ANIME_THEME_CONFIGS[key].fallbackBg || "none");
   }
