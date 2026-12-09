@@ -1076,23 +1076,40 @@ function getRecommendationsList() {
     .slice(0, 10);
 }
 
+function getSidebarHeaderElements() {
+  const listEl = document.getElementById("top-10-list");
+  const container =
+    document.querySelector(".top-10-sidebar") ||
+    document.querySelector("[data-sidebar-widget]") ||
+    listEl?.closest("aside, section, div") ||
+    document;
+
+  const titleEl =
+    container.querySelector("[data-sidebar-title]") ||
+    container.querySelector("[data-i18n='top_10_title']") ||
+    container.querySelector("h1, h2, h3, .sidebar-title, .widget-title");
+
+  const subEl =
+    container.querySelector("[data-sidebar-sub]") ||
+    container.querySelector("[data-i18n='top_10_sub']") ||
+    container.querySelector(".top-10-sub, .sidebar-sub, .widget-sub");
+
+  return { titleEl, subEl };
+}
+
 function updateSidebarHeaderUI(mode) {
-  const aside = document.querySelector(".top-10-sidebar");
-  if (!aside) return;
+  const { titleEl, subEl } = getSidebarHeaderElements();
 
-  const h2 = aside.querySelector("h2");
-  const sub = aside.querySelector(".top-10-sub");
-
-  if (h2) {
-    if (mode === "recommendations") h2.textContent = t("rec_title");
-    else if (mode === "news") h2.textContent = t("newest_news_title");
-    else h2.textContent = t("top_10_title");
+  if (titleEl) {
+    if (mode === "recommendations") titleEl.textContent = t("rec_title");
+    else if (mode === "news") titleEl.textContent = t("newest_news_title");
+    else titleEl.textContent = t("top_10_title");
   }
 
-  if (sub) {
-    if (mode === "recommendations") sub.textContent = t("rec_sub");
-    else if (mode === "news") sub.textContent = t("newest_news_sub");
-    else sub.textContent = t("top_10_sub");
+  if (subEl) {
+    if (mode === "recommendations") subEl.textContent = t("rec_sub");
+    else if (mode === "news") subEl.textContent = t("newest_news_sub");
+    else subEl.textContent = t("top_10_sub");
   }
 }
 
@@ -1198,10 +1215,25 @@ function renderTop10Sidebar() {
   });
 }
 
+function setSidebarMode(nextIndex) {
+  sidebarModeIndex = ((nextIndex % SIDEBAR_MODES.length) + SIDEBAR_MODES.length) % SIDEBAR_MODES.length;
+  const nextMode = SIDEBAR_MODES[sidebarModeIndex];
+  updateSidebarHeaderUI(nextMode);
+
+  if (nextMode === "news" && (!newsCache || newsCache.length === 0)) {
+    fetchLiveNews(false).then(() => renderTop10Sidebar());
+  } else {
+    renderTop10Sidebar();
+  }
+}
+
 function startSidebarRotation() {
   if (sidebarRotationTimer) clearInterval(sidebarRotationTimer);
 
-  const aside = document.querySelector(".top-10-sidebar");
+  const aside =
+    document.querySelector(".top-10-sidebar") ||
+    document.getElementById("top-10-list")?.closest("aside, section, div");
+
   if (aside && !aside.dataset.rotationHoverBound) {
     aside.dataset.rotationHoverBound = "true";
     aside.addEventListener("mouseenter", () => {
@@ -1212,15 +1244,11 @@ function startSidebarRotation() {
     });
   }
 
+  updateSidebarHeaderUI(SIDEBAR_MODES[sidebarModeIndex] || "top10");
+
   sidebarRotationTimer = setInterval(() => {
     if (sidebarPausedByHover) return;
-    sidebarModeIndex = (sidebarModeIndex + 1) % SIDEBAR_MODES.length;
-    const nextMode = SIDEBAR_MODES[sidebarModeIndex];
-    if (nextMode === "news" && (!newsCache || newsCache.length === 0)) {
-      fetchLiveNews(false).then(() => renderTop10Sidebar());
-    } else {
-      renderTop10Sidebar();
-    }
+    setSidebarMode(sidebarModeIndex + 1);
   }, 10000);
 }
 
