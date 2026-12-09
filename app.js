@@ -23,6 +23,11 @@ let currentTab = "upcoming", currentStatus = "NOT_YET_RELEASED", selectedPlatfor
 let currentLang = localStorage.getItem("simulalert_lang") || "en";
 let currentTheme = localStorage.getItem("simulalert_theme") || "dark";
 
+const SIDEBAR_MODES = ["top10", "recommendations", "news"];
+let sidebarModeIndex = 0;
+let sidebarRotationTimer = null;
+let sidebarPausedByHover = false;
+
 const ANIME_THEMES = {
   "frieren": {
     name: "1. Frieren: Beyond Journey’s End (Sage Slate)",
@@ -134,6 +139,8 @@ const I18N = {
     btn_upcoming: "Upcoming", btn_airing: "Airing Now", search_placeholder: "Search any anime in database...",
     filter_genre_all: "All Genres", sort_pop: "Sort: Most Popular", sort_date: "Sort: Earliest Premiere", filter_all: "All Platforms",
     top_10_title: "🏆 Top 10 of All Time", top_10_sub: "Highest rated anime series & films",
+    rec_title: "✨ Recommended For You", rec_sub: "Picks matching your taste & watchlist",
+    newest_news_title: "📰 Newest Anime News", newest_news_sub: "Latest simulcast drops & announcements",
     offline_banner: "📡 You're offline — showing cached shows, posters & your saved wishlist.",
     reconnected_banner: "✅ Back online — live feeds & updates restored.",
     loading_msg: "Fetching anime database & posters...", news_title: "Quick Simulcast Updates",
@@ -193,6 +200,8 @@ const I18N = {
     btn_upcoming: "Próximos", btn_airing: "En Emisión", search_placeholder: "Buscar cualquier anime...",
     filter_genre_all: "Todos los Géneros", sort_pop: "Orden: Más Populares", sort_date: "Orden: Estreno Más Cercano", filter_all: "Todas las Plataformas",
     top_10_title: "🏆 Top 10 de Todos los Tiempos", top_10_sub: "Animes mejor calificados de la historia",
+    rec_title: "✨ Recomendados Para Ti", rec_sub: "Sugerencias según tu lista y gustos",
+    newest_news_title: "📰 Noticias Más Recientes", newest_news_sub: "Últimos anuncios y estrenos simulcast",
     offline_banner: "📡 Sin conexión — mostrando animes en caché, pósters y tu lista guardada.",
     reconnected_banner: "✅ Conexión restaurada — feeds en vivo activos.",
     loading_msg: "Cargando base de datos de anime y pósters...", news_title: "Actualizaciones en Vivo",
@@ -252,6 +261,8 @@ const I18N = {
     btn_upcoming: "放送予定", btn_airing: "放送中", search_placeholder: "すべてのアニメを検索...",
     filter_genre_all: "すべてのジャンル", sort_pop: "並び替え: 人気順", sort_date: "並び替え: 放送日が近い順", filter_all: "すべての配信サイト",
     top_10_title: "🏆 歴代アニメ評価 TOP10", top_10_sub: "歴代最高評価のアニメ作品",
+    rec_title: "✨ おすすめアニメ", rec_sub: "リストや好みに合わせたピックアップ",
+    newest_news_title: "📰 最新アニメニュース", newest_news_sub: "最新の配信・発表ニュース",
     offline_banner: "📡 オフライン中 — キャッシュ済みの作品・ポスター・リストを表示中。",
     reconnected_banner: "✅ オンラインに復帰しました。",
     loading_msg: "アニメデータベースを読み込み中...", news_title: "最新アニメニュース",
@@ -1018,12 +1029,131 @@ async function ensureCompletedFallbackLoaded() {
   completedFallbackLoading = false;
 }
 
+function getRecommendationsList() {
+  const wishList = Object.values(savedItems || {});
+  const genreScores = {};
+  const platformScores = {};
+
+  wishList.forEach((item) => {
+    (item.genres || []).forEach((g) => {
+      genreScores[g] = (genreScores[g] || 0) + 2;
+    });
+    (item.platforms || []).forEach((p) => {
+      if (p && p !== "Platform TBA") {
+        platformScores[p] = (platformScores[p] || 0) + 1;
+      }
+    });
+  });
+
+  const pool = []
+    .concat(animeCache.RELEASING || [])
+    .concat(animeCache.NOT_YET_RELEASED || [])
+    .concat(top10AllTime || [])
+    .concat(animeCache.FINISHED || []);
+
+  const seen = new Set();
+  const candidates = pool.filter((a) => {
+    if (!a || !a.id || seen.has(a.id) || isBlockedAdultEntry(a)) return false;
+    seen.add(a.id);
+    return !savedItems[a.id];
+  });
+
+  return candidates
+    .map((anime, idx) => {
+      let score = 0;
+      (anime.genres || []).forEach((g) => {
+        score += genreScores[g] || 0;
+      });
+      (anime.platforms || []).forEach((p) => {
+        score += platformScores[p] || 0;
+      });
+      if (anime.status === "RELEASING") score += 2;
+      if (anime.ratingScore) score += Number(anime.ratingScore) * 0.25;
+      return { anime, score, idx };
+    })
+    .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+    .map((entry) => entry.anime)
+    .slice(0, 10);
+}
+
+function updateSidebarHeaderUI(mode) {
+  const aside = document.querySelector(".top-10-sidebar");
+  if (!aside) return;
+
+  const h2 = aside.querySelector("h2");
+  const sub = aside.querySelector(".top-10-sub");
+
+  if (h2) {
+    if (mode === "recommendations") h2.textContent = t("rec_title");
+    else if (mode === "news") h2.textContent = t("newest_news_title");
+    else h2.textContent = t("top_10_title");
+  }
+
+  if (sub) {
+    if (mode === "recommendations") sub.textContent = t("rec_sub");
+    else if (mode === "news") sub.textContent = t("newest_news_sub");
+    else sub.textContent = t("top_10_sub");
+  }
+}
+
 function renderTop10Sidebar() {
   const listEl = document.getElementById("top-10-list");
   if (!listEl) return;
   listEl.innerHTML = "";
 
-  top10AllTime.slice(0, 10).forEach((anime, idx) => {
+  const activeMode = SIDEBAR_MODES[sidebarModeIndex] || "top10";
+  updateSidebarHeaderUI(activeMode);
+
+  if (activeMode === "news") {
+    const articles = (newsCache && newsCache.length > 0 ? newsCache : fallbackNews).slice(0, 10);
+    articles.forEach((article, idx) => {
+      const li = document.createElement("li");
+      li.className = "top-10-item";
+      li.onclick = () => {
+        if (article.link) {
+          window.open(article.link, "_blank", "noopener,noreferrer");
+        }
+      };
+
+      const rank = document.createElement("span");
+      rank.className = "top-10-rank";
+      rank.textContent = `#${idx + 1}`;
+
+      const info = document.createElement("div");
+      info.className = "top-10-info";
+
+      const title = document.createElement("div");
+      title.className = "top-10-title";
+      title.textContent = article.title;
+
+      const meta = document.createElement("div");
+      meta.className = "top-10-meta";
+      const subInfo = document.createElement("span");
+      subInfo.textContent = [article.source, article.pubDate].filter(Boolean).join(" • ");
+      if (subInfo.textContent) meta.appendChild(subInfo);
+
+      info.append(title, meta);
+      if (article.thumb) {
+        const img = document.createElement("img");
+        img.className = "top-10-thumb";
+        img.src = article.thumb;
+        img.alt = article.title;
+        img.loading = "lazy";
+        img.onerror = () => img.remove();
+        li.append(rank, img, info);
+      } else {
+        li.append(rank, info);
+      }
+      listEl.appendChild(li);
+    });
+    return;
+  }
+
+  const items = activeMode === "recommendations"
+    ? getRecommendationsList()
+    : top10AllTime.slice(0, 10);
+
+  items.slice(0, 10).forEach((anime, idx) => {
     const li = document.createElement("li");
     li.className = "top-10-item";
     li.onclick = () => openModal(anime.id);
@@ -1058,13 +1188,40 @@ function renderTop10Sidebar() {
     const subInfo = document.createElement("span");
     const yearStr = anime.releaseYear ? `${anime.releaseYear}` : "";
     const platStr = anime.platforms[0] !== "Platform TBA" ? formatPlatformLabel(anime.platforms[0]) : "";
-    subInfo.textContent = [yearStr, platStr].filter(Boolean).join(" • ");
+    const genreStr = activeMode === "recommendations" && anime.genres?.[0] ? translateGenre(anime.genres[0]) : "";
+    subInfo.textContent = [yearStr, genreStr || platStr].filter(Boolean).join(" • ");
     if (subInfo.textContent) meta.appendChild(subInfo);
 
     info.append(title, meta);
     li.append(rank, img, info);
     listEl.appendChild(li);
   });
+}
+
+function startSidebarRotation() {
+  if (sidebarRotationTimer) clearInterval(sidebarRotationTimer);
+
+  const aside = document.querySelector(".top-10-sidebar");
+  if (aside && !aside.dataset.rotationHoverBound) {
+    aside.dataset.rotationHoverBound = "true";
+    aside.addEventListener("mouseenter", () => {
+      sidebarPausedByHover = true;
+    });
+    aside.addEventListener("mouseleave", () => {
+      sidebarPausedByHover = false;
+    });
+  }
+
+  sidebarRotationTimer = setInterval(() => {
+    if (sidebarPausedByHover) return;
+    sidebarModeIndex = (sidebarModeIndex + 1) % SIDEBAR_MODES.length;
+    const nextMode = SIDEBAR_MODES[sidebarModeIndex];
+    if (nextMode === "news" && (!newsCache || newsCache.length === 0)) {
+      fetchLiveNews(false).then(() => renderTop10Sidebar());
+    } else {
+      renderTop10Sidebar();
+    }
+  }, 10000);
 }
 
 async function loadTop10AllTime() {
@@ -1715,6 +1872,7 @@ function toggleWishlist(id) {
   if (countEl) countEl.textContent = Object.keys(savedItems).length;
   if (currentTab === "wishlist") updateGenreOptions();
   renderAnime();
+  renderTop10Sidebar();
 }
 
 function buildProgressControls(anime, modalOpenId = null) {
@@ -2165,6 +2323,9 @@ async function fetchLiveNews(force = false) {
   } finally {
     if (loadingEl) loadingEl.classList.add("hidden");
     renderNewsList(newsCache);
+    if (SIDEBAR_MODES[sidebarModeIndex] === "news") {
+      renderTop10Sidebar();
+    }
   }
 }
 
@@ -2292,6 +2453,7 @@ function importWishlistFile(file) {
       refreshSavedItemsDates();
       updateGenreOptions();
       renderAnime();
+      renderTop10Sidebar();
       setWishlistStatusMessage(t("import_success", { count: added }), "status-ok");
     } catch (err) {
       setWishlistStatusMessage(t("import_error"), "status-err");
@@ -2627,6 +2789,7 @@ function initApp() {
   loadAnime("NOT_YET_RELEASED");
   loadTop10AllTime();
   initGridLayoutPicker();
+  startSidebarRotation();
   window.SimulAlertSync?.init();
 }
 
