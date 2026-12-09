@@ -9,6 +9,7 @@ window.MyAnimeAlertSync = (() => {
   let currentUsername = "";
   let syncDebounceTimer = null;
   let isApplyingRemote = false;
+  let isPasswordRecoveryActive = false;
 
   function isConfigured() {
     return Boolean(
@@ -46,10 +47,20 @@ window.MyAnimeAlertSync = (() => {
 
   function renderAccountView() {
     const loggedOutView = document.getElementById("auth-logged-out-view");
+    const recoveryView = document.getElementById("auth-recovery-view");
     const loggedInView = document.getElementById("auth-logged-in-view");
     const emailDisplay = document.getElementById("account-email-display");
     const userDisplay = document.getElementById("account-username-display");
     if (!loggedOutView || !loggedInView) return;
+
+    if (isPasswordRecoveryActive && currentUser) {
+      loggedOutView.classList.add("hidden");
+      if (recoveryView) recoveryView.classList.remove("hidden");
+      loggedInView.classList.add("hidden");
+      return;
+    }
+
+    if (recoveryView) recoveryView.classList.add("hidden");
 
     if (currentUser) {
       loggedOutView.classList.add("hidden");
@@ -65,19 +76,24 @@ window.MyAnimeAlertSync = (() => {
   }
 
   function switchAuthMode(mode) {
+    isPasswordRecoveryActive = false;
     document.querySelectorAll(".auth-tab-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.authMode === mode);
     });
     const usernameRow = document.getElementById("auth-username-row");
+    const emailRow = document.getElementById("auth-email-row");
     const passwordRow = document.getElementById("auth-password-row");
     const submitBtn = document.getElementById("auth-submit-btn");
 
     if (usernameRow) usernameRow.classList.toggle("hidden", mode !== "signup");
+    if (emailRow) emailRow.classList.remove("hidden");
     if (passwordRow) passwordRow.classList.toggle("hidden", mode === "reset");
 
     const usernameInput = document.getElementById("auth-username");
+    const emailInput = document.getElementById("auth-email");
     const passwordInput = document.getElementById("auth-password");
     if (usernameInput) usernameInput.required = mode === "signup";
+    if (emailInput) emailInput.required = true;
     if (passwordInput) passwordInput.required = mode !== "reset";
 
     if (submitBtn) {
@@ -86,12 +102,15 @@ window.MyAnimeAlertSync = (() => {
       else submitBtn.textContent = "Sign In";
     }
     setStatusText("");
+    renderAccountView();
   }
 
   function openAuthModal(defaultMode = "signin") {
     const modal = document.getElementById("auth-modal");
     if (!modal) return;
-    switchAuthMode(defaultMode);
+    if (!isPasswordRecoveryActive) {
+      switchAuthMode(defaultMode);
+    }
     renderAccountView();
     if (!isConfigured()) {
       setStatusText("Add your Supabase URL & Anon Key in sync.js to enable cloud sync.", "status-err");
@@ -100,8 +119,14 @@ window.MyAnimeAlertSync = (() => {
   }
 
   function closeAuthModal() {
+    isPasswordRecoveryActive = false;
+    const newPassEl = document.getElementById("auth-new-password");
+    const confirmPassEl = document.getElementById("auth-confirm-password");
+    if (newPassEl) newPassEl.value = "";
+    if (confirmPassEl) confirmPassEl.value = "";
     document.getElementById("auth-modal")?.classList.add("hidden");
     setStatusText("");
+    renderAccountView();
   }
 
   function getLocalSnapshot() {
@@ -249,6 +274,53 @@ window.MyAnimeAlertSync = (() => {
     }, 800);
   }
 
+  async function handleRecoverySubmit(e) {
+    e.preventDefault();
+    if (!sb || !currentUser) {
+      setStatusText("Recovery session expired. Request a new reset link.", "status-err");
+      return;
+    }
+
+    const newPassword = document.getElementById("auth-new-password")?.value || "";
+    const confirmPassword = document.getElementById("auth-confirm-password")?.value || "";
+    const submitBtn = document.getElementById("auth-recovery-submit-btn");
+
+    if (newPassword.length < 6) {
+      setStatusText("Password must be at least 6 characters.", "status-err");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setStatusText("Passwords do not match.", "status-err");
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    setStatusText("Updating password...");
+
+    try {
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+
+      isPasswordRecoveryActive = false;
+      if (window.location.hash && window.location.hash.includes("type=recovery")) {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+
+      if (typeof window.setSignedInThemePerks === "function") {
+        window.setSignedInThemePerks(true);
+      }
+      await pullAndMergeCloudData();
+      updateNavbarAccountUI();
+      renderAccountView();
+      setStatusText("Password updated! Your account is ready.", "status-ok");
+      setTimeout(closeAuthModal, 900);
+    } catch (err) {
+      setStatusText(err.message || "Could not update password.", "status-err");
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
   async function handleAuthSubmit(e) {
     e.preventDefault();
     if (!isConfigured()) {
@@ -324,6 +396,7 @@ window.MyAnimeAlertSync = (() => {
     }
     currentUser = null;
     currentUsername = "";
+    isPasswordRecoveryActive = false;
     if (typeof window.setSignedInThemePerks === "function") {
       window.setSignedInThemePerks(false);
     }
@@ -337,6 +410,7 @@ window.MyAnimeAlertSync = (() => {
     document.getElementById("auth-modal-close")?.addEventListener("click", closeAuthModal);
     document.getElementById("auth-modal-backdrop")?.addEventListener("click", closeAuthModal);
     document.getElementById("auth-form")?.addEventListener("submit", handleAuthSubmit);
+    document.getElementById("auth-recovery-form")?.addEventListener("submit", handleRecoverySubmit);
     document.getElementById("auth-signout-btn")?.addEventListener("click", handleSignOut);
     document.getElementById("auth-sync-now-btn")?.addEventListener("click", async () => {
       setStatusText("Syncing...");
@@ -356,14 +430,25 @@ window.MyAnimeAlertSync = (() => {
 
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const hashHasRecovery = typeof window !== "undefined" && window.location.hash.includes("type=recovery");
+
     const { data } = await sb.auth.getSession();
     if (data?.session?.user) {
       currentUser = data.session.user;
+      if (hashHasRecovery) {
+        isPasswordRecoveryActive = true;
+      }
       if (typeof window.setSignedInThemePerks === "function") {
         window.setSignedInThemePerks(true);
       }
       updateNavbarAccountUI();
-      await pullAndMergeCloudData();
+      renderAccountView();
+      if (isPasswordRecoveryActive) {
+        document.getElementById("auth-modal")?.classList.remove("hidden");
+        setStatusText("Enter your new password below.");
+      } else {
+        await pullAndMergeCloudData();
+      }
     } else {
       if (typeof window.setSignedInThemePerks === "function") {
         window.setSignedInThemePerks(false);
@@ -375,13 +460,24 @@ window.MyAnimeAlertSync = (() => {
       currentUser = session?.user || null;
       if (!currentUser) {
         currentUsername = "";
+        isPasswordRecoveryActive = false;
         if (typeof window.setSignedInThemePerks === "function") {
           window.setSignedInThemePerks(false);
         }
       }
+
+      if (event === "PASSWORD_RECOVERY" && currentUser) {
+        isPasswordRecoveryActive = true;
+        updateNavbarAccountUI();
+        renderAccountView();
+        document.getElementById("auth-modal")?.classList.remove("hidden");
+        setStatusText("Enter your new password below.");
+        return;
+      }
+
       updateNavbarAccountUI();
       renderAccountView();
-      if (event === "SIGNED_IN" && currentUser) {
+      if (event === "SIGNED_IN" && currentUser && !isPasswordRecoveryActive) {
         if (typeof window.setSignedInThemePerks === "function") {
           window.setSignedInThemePerks(true);
         }
@@ -390,7 +486,7 @@ window.MyAnimeAlertSync = (() => {
     });
 
     window.addEventListener("online", () => {
-      if (currentUser) pullAndMergeCloudData();
+      if (currentUser && !isPasswordRecoveryActive) pullAndMergeCloudData();
     });
   }
 
