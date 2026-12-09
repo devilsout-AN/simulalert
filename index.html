@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="anime-wallpaper-bg" class="anime-wallpaper-bg" aria-hidden="true"></div>
+
   <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
     <span data-i18n="offline_banner">📡 You're offline — showing cached shows, posters & your saved wishlist.</span>
   </div>
@@ -33,6 +35,19 @@
         </nav>
 
         <div class="pref-controls">
+          <select id="wallpaper-theme-select" aria-label="Anime Wallpaper Theme" title="Anime Wallpaper Theme">
+            <option value="none">🖼️ Theme: Default</option>
+            <option value="dandadan">⚡ DAN DA DAN</option>
+            <option value="jujutsu">👁️ Jujutsu Kaisen</option>
+            <option value="demon_slayer">🌊 Demon Slayer</option>
+            <option value="chainsaw_man">🪚 Chainsaw Man</option>
+            <option value="frieren">🪄 Frieren</option>
+            <option value="solo_leveling">⚔️ Solo Leveling</option>
+            <option value="attack_on_titan">🗡️ Attack on Titan</option>
+            <option value="one_piece">🏴‍☠️ One Piece</option>
+            <option value="spy_x_family">🕵️ SPY x FAMILY</option>
+            <option value="cyberpunk">🌃 Cyberpunk: Edgerunners</option>
+          </select>
           <select id="lang-select" aria-label="Language" title="Language">
             <option value="en">🌐 EN</option>
             <option value="es">🌐 ES</option>
