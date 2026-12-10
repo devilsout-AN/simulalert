@@ -1765,26 +1765,4 @@ body.is-standalone-app .top-10-sidebar {
   .browse-layout {
     gap: 1.15rem;
   }
-}/* Phone browser only: move Top 10 of All Time below the main anime content */
-@media (max-width: 768px) {
-  body:not(.is-standalone-app) #anime-view {
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Push Top 10 container to the bottom */
-  body:not(.is-standalone-app) #top-10-panel,
-  body:not(.is-standalone-app) .top-10-panel,
-  body:not(.is-standalone-app) .top-10-section,
-  body:not(.is-standalone-app) [id*="top-10"],
-  body:not(.is-standalone-app) [class*="top-10"] {
-    order: 99;
-    margin-top: 1.5rem;
-  }
-
-  /* Keep the main anime grid / load-more above Top 10 */
-  body:not(.is-standalone-app) #anime-grid,
-  body:not(.is-standalone-app) #load-more-wrap {
-    order: 1;
-  }
 }
