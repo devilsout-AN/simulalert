@@ -402,7 +402,7 @@ function applyAnimeThemeAndWallpaper() {
   if (perksControls) perksControls.classList.remove("hidden");
 
   document.body.classList.add(`anime-theme-${currentAnimeTheme}`);
-  document.body.setAttribute("data-wallpaper-dim", currentWallpaperDim);
+  document.body.setAttribute("data-wallpaper-dim", wallpaperDim);
 
   const activeWall = getActiveWallpaperUrl();
   if (wallpaperEnabled && isSafeImageUrl(activeWall)) {
@@ -414,7 +414,7 @@ function applyAnimeThemeAndWallpaper() {
   }
 
   if (themeSelect) themeSelect.value = currentAnimeTheme;
-  if (wallDimSelect) wallDimSelect.value = currentWallpaperDim;
+  if (wallDimSelect) wallDimSelect.value = wallpaperDim;
   if (wallToggleBtn) {
     wallToggleBtn.textContent = wallpaperEnabled ? "🖼️" : "🚫";
     wallToggleBtn.title = wallpaperEnabled
@@ -1624,8 +1624,8 @@ window.applySyncedStateFromCloud = function ({ savedItems: remoteSaved, progress
       localStorage.setItem(STORAGE_WALLPAPER_ENABLED, JSON.stringify(wallpaperEnabled));
     }
     if (prefs.wallpaperDim && ALLOWED_WALLPAPER_DIMS.includes(prefs.wallpaperDim)) {
-      currentWallpaperDim = prefs.wallpaperDim;
-      localStorage.setItem(STORAGE_WALLPAPER_DIM, currentWallpaperDim);
+      wallpaperDim = prefs.wallpaperDim;
+      localStorage.setItem(STORAGE_WALLPAPER_DIM, wallpaperDim);
     }
     if (typeof prefs.customWallpaperUrl === "string") {
       customWallpaperUrl = prefs.customWallpaperUrl;
@@ -1742,8 +1742,8 @@ function bindEvents() {
 
   document.getElementById("wallpaper-dim-select")?.addEventListener("change", (e) => {
     if (!isSignedInForPerks) return;
-    currentWallpaperDim = ALLOWED_WALLPAPER_DIMS.includes(e.target.value) ? e.target.value : "medium";
-    localStorage.setItem(STORAGE_WALLPAPER_DIM, currentWallpaperDim);
+    wallpaperDim = ALLOWED_WALLPAPER_DIMS.includes(e.target.value) ? e.target.value : "medium";
+    localStorage.setItem(STORAGE_WALLPAPER_DIM, wallpaperDim);
     applyAnimeThemeAndWallpaper();
     window.MyAnimeAlertSync?.schedulePush();
   });
