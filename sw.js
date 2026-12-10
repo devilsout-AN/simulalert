@@ -1,5 +1,5 @@
 // MyAnimeAlert Service Worker — Offline Shell, Posters & Cached API Fallback
-const CACHE_NAME = "myanimealert-v1.2.0";
+const CACHE_NAME = "myanimealert-v1.2.2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,17 @@ const APP_SHELL = [
   "./app.js",
   "./sync.js",
   "./fallback-api.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./wallpapers/aot.jpg",
+  "./wallpapers/black-clover.jpg",
+  "./wallpapers/chainsaw-man.jpg",
+  "./wallpapers/dandadan.jpg",
+  "./wallpapers/demon-slayer.jpg",
+  "./wallpapers/dungeon-meshi.jpg",
+  "./wallpapers/evangelion.jpg",
+  "./wallpapers/fmab.jpg",
+  "./wallpapers/frieren.jpg",
+  "./wallpapers/jjk.jpg"
 ];
 
 self.addEventListener("install", (event) => {
