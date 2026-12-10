@@ -648,15 +648,38 @@ function getPlatformWatchUrl(platform, title) {
   return `https://www.google.com/search?q=${encodeURIComponent((title || "") + " watch anime")}`;
 }
 
+function parseDateParts(startDate) {
+  if (!startDate) return null;
+  if (typeof startDate === "object" && startDate.year) {
+    return {
+      year: Number(startDate.year),
+      month: startDate.month ? Number(startDate.month) : 1,
+      day: startDate.day ? Number(startDate.day) : 1
+    };
+  }
+  if (typeof startDate === "string") {
+    const match = startDate.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/);
+    if (match) {
+      return {
+        year: Number(match[1]),
+        month: match[2] ? Number(match[2]) : 1,
+        day: match[3] ? Number(match[3]) : 1
+      };
+    }
+  }
+  return null;
+}
+
 function formatPremiereDate(startDate) {
-  if (!startDate || !startDate.year) return t("unknown");
-  const y = startDate.year;
-  const m = startDate.month ? String(startDate.month).padStart(2, "0") : "01";
-  const d = startDate.day ? String(startDate.day).padStart(2, "0") : "01";
+  const parts = parseDateParts(startDate);
+  if (!parts || !parts.year) return t("unknown");
+  const y = parts.year;
+  const m = String(parts.month || 1).padStart(2, "0");
+  const d = String(parts.day || 1).padStart(2, "0");
   const dt = new Date(`${y}-${m}-${d}T00:00:00Z`);
   if (Number.isNaN(dt.getTime())) return `${y}-${m}-${d}`;
   const locale = currentLang === "ja" ? "ja-JP" : currentLang === "es" ? "es-ES" : "en-US";
-  const opts = startDate.day
+  const opts = parts.day
     ? { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }
     : { year: "numeric", month: "short", timeZone: "UTC" };
   return dt.toLocaleDateString(locale, opts);
@@ -673,7 +696,7 @@ function getCountdownText(media) {
       return `Ep ${ep} in ${hours}h`;
     }
   }
-  const sd = media.startDate;
+  const sd = parseDateParts(media.startDate);
   if (sd && sd.year && sd.month && sd.day) {
     const target = new Date(`${sd.year}-${String(sd.month).padStart(2, "0")}-${String(sd.day).padStart(2, "0")}T00:00:00Z`).getTime();
     const diffDays = Math.ceil((target - Date.now()) / 86400000);
@@ -706,16 +729,19 @@ function getTrailerWatchUrl(trailer) {
 }
 
 function normalizeAnimeItem(media) {
+  const rawLinks = media.externalLinks || media.streamingLinks || [];
   const platforms = Array.from(
     new Set(
-      (media.externalLinks || [])
-        .filter((l) => l && l.site)
-        .map((l) => normalizePlatformName(l.site))
+      rawLinks
+        .map((l) => (typeof l === "string" ? l : l?.site))
+        .filter(Boolean)
+        .map((name) => normalizePlatformName(name))
         .filter((p) => Boolean(PLATFORM_URL_BUILDERS[p]))
     )
   );
 
   const poster =
+    (typeof media.coverImage === "string" && media.coverImage) ||
     media.coverImage?.extraLarge ||
     media.coverImage?.large ||
     media.coverImage?.medium ||
@@ -726,6 +752,7 @@ function normalizeAnimeItem(media) {
     media.title?.english ||
     media.title?.romaji ||
     media.title?.native ||
+    media.title ||
     "Untitled";
 
   return {
@@ -735,14 +762,14 @@ function normalizeAnimeItem(media) {
     titleNative: media.title?.native || "",
     poster,
     status: media.status || "",
-    episodes: media.episodes || media.nextAiringEpisode?.episode || null,
+    episodes: media.episodes || media.episodeCount || media.nextAiringEpisode?.episode || null,
     meanScore: media.meanScore || null,
     popularity: media.popularity || 0,
     genres: Array.isArray(media.genres) ? media.genres : [],
-    startDate: media.startDate || null,
+    startDate: parseDateParts(media.startDate) || null,
     nextAiringEpisode: media.nextAiringEpisode || null,
     platforms,
-    description: (media.description || "").replace(/<[^>]*>/g, "").trim(),
+    description: (media.description || media.synopsis || "").replace(/<[^>]*>/g, "").trim(),
     trailer: media.trailer || null
   };
 }
@@ -852,8 +879,21 @@ query {
 }
 `;
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller ? controller.signal : options.signal
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function fetchAniList(query, variables = {}) {
-  const resp = await fetch(ANILIST_URL, {
+  const resp = await fetchWithTimeout(ANILIST_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables })
@@ -866,7 +906,7 @@ async function fetchAniList(query, variables = {}) {
 
 async function fetchJikanFallback(status, page) {
   const jikanStatus = status === "RELEASING" ? "airing" : "upcoming";
-  const resp = await fetch(`${JIKAN_URL}/seasons/${jikanStatus}?page=${page}&limit=${PER_PAGE}`);
+  const resp = await fetchWithTimeout(`${JIKAN_URL}/seasons/${jikanStatus}?page=${page}&limit=${PER_PAGE}`);
   if (!resp.ok) throw new Error(`Jikan HTTP ${resp.status}`);
   const json = await resp.json();
   const list = (json.data || []).map((item) => ({
@@ -926,10 +966,22 @@ async function loadAnimePage(status, page = 1, append = false) {
         writeCache(cacheKey, { items, hasNext });
       } catch (err) {
         console.warn("AniList failed, trying Jikan:", err.message);
-        const jikanRes = await fetchJikanFallback(status, page);
-        items = jikanRes.items;
-        hasNext = jikanRes.hasNextPage;
-        writeCache(cacheKey, { items, hasNext });
+        try {
+          const jikanRes = await fetchJikanFallback(status, page);
+          items = jikanRes.items;
+          hasNext = jikanRes.hasNextPage;
+          writeCache(cacheKey, { items, hasNext });
+        } catch (jikanErr) {
+          console.warn("Jikan failed, trying Kitsu fallback:", jikanErr.message);
+          if (window.MyAnimeAlertFallback?.fetchAnime) {
+            const kitsuItems = await window.MyAnimeAlertFallback.fetchAnime({
+              limit: PER_PAGE,
+              offset: (page - 1) * PER_PAGE
+            });
+            items = (kitsuItems || []).map(normalizeAnimeItem);
+            hasNext = items.length >= PER_PAGE;
+          }
+        }
       }
     } else {
       const cached = readCache(cacheKey, null);
@@ -1101,7 +1153,7 @@ function adjustProgress(animeId, delta) {
 }
 
 function downloadCalendarInvite(anime) {
-  const sd = anime.startDate;
+  const sd = parseDateParts(anime.startDate);
   const year = sd?.year || new Date().getFullYear();
   const month = String(sd?.month || new Date().getMonth() + 1).padStart(2, "0");
   const day = String(sd?.day || new Date().getDate()).padStart(2, "0");
@@ -1400,7 +1452,7 @@ async function fetchNews(force = false) {
   try {
     const results = await Promise.allSettled(
       NEWS_FEEDS.map(async (feed) => {
-        const resp = await fetch(`${RSS2JSON_URL}${encodeURIComponent(feed.url)}`);
+        const resp = await fetchWithTimeout(`${RSS2JSON_URL}${encodeURIComponent(feed.url)}`);
         if (!resp.ok) throw new Error(`RSS HTTP ${resp.status}`);
         const data = await resp.json();
         return (data.items || []).map((item) => ({
@@ -1752,11 +1804,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateWishlistCount();
   updateOfflineBanner();
   bindEvents();
-
-  if (window.MyAnimeAlertSync?.init) {
-    await window.MyAnimeAlertSync.init();
-  }
-
   applyTranslations();
-  await Promise.all([loadAnimePage(currentStatus, 1, false), loadTop10()]);
+
+  const loadingEl = document.getElementById("loading");
+  const safetyTimer = setTimeout(() => {
+    if (loadingEl) loadingEl.classList.add("hidden");
+    renderCurrentView();
+  }, 6000);
+
+  try {
+    if (window.MyAnimeAlertSync?.init) {
+      await window.MyAnimeAlertSync.init();
+    }
+    await Promise.allSettled([loadAnimePage(currentStatus, 1, false), loadTop10()]);
+  } catch (err) {
+    console.warn("Startup error:", err);
+  } finally {
+    clearTimeout(safetyTimer);
+    if (loadingEl) loadingEl.classList.add("hidden");
+    renderCurrentView();
+  }
 });
