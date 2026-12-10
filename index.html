@@ -33,31 +33,33 @@
         </nav>
 
         <div class="pref-controls">
-          <select id="anime-theme-select" aria-label="Anime Theme" title="Anime Theme & Wallpaper">
-            <option value="frieren">🪄 Frieren</option>
-            <option value="black-clover">🍀 Black Clover</option>
-            <option value="fmab">⚗️ FMAB</option>
-            <option value="chainsaw-man">🪚 Chainsaw Man</option>
-            <option value="aot">🗡️ Attack on Titan</option>
-            <option value="dungeon-meshi">🍲 Delicious in Dungeon</option>
-            <option value="demon-slayer">🌊 Demon Slayer</option>
-            <option value="jjk">👁️ Jujutsu Kaisen</option>
-            <option value="dandadan">⚡ DAN DA DAN</option>
-            <option value="evangelion">🤖 Evangelion</option>
-          </select>
-          <button id="wallpaper-toggle-btn" class="icon-btn" type="button" aria-label="Toggle wallpaper" title="Toggle Anime Wallpaper">🖼️</button>
-          <select id="wallpaper-dim-select" aria-label="Wallpaper Dimming" title="Wallpaper Dimming">
-            <option value="light">Dim: Light</option>
-            <option value="medium">Dim: Medium</option>
-            <option value="heavy">Dim: Heavy</option>
-          </select>
+          <div id="theme-perks-controls" class="theme-perks-controls hidden" aria-label="Account Theme & Wallpaper Perks">
+            <select id="anime-theme-select" aria-label="Anime Theme" title="Anime Theme & Wallpaper (Account Perk)">
+              <option value="frieren">🪄 Frieren</option>
+              <option value="black-clover">🍀 Black Clover</option>
+              <option value="fmab">⚗️ FMAB</option>
+              <option value="chainsaw-man">🪚 Chainsaw Man</option>
+              <option value="aot">🗡️ Attack on Titan</option>
+              <option value="dungeon-meshi">🍲 Delicious in Dungeon</option>
+              <option value="demon-slayer">🌊 Demon Slayer</option>
+              <option value="jjk">👁️ Jujutsu Kaisen</option>
+              <option value="dandadan">⚡ DAN DA DAN</option>
+              <option value="evangelion">🤖 Evangelion</option>
+            </select>
+            <button id="wallpaper-toggle-btn" class="icon-btn" type="button" aria-label="Toggle wallpaper" title="Toggle Anime Wallpaper (Account Perk)">🖼️</button>
+            <select id="wallpaper-dim-select" aria-label="Wallpaper Dimming" title="Wallpaper Dimming (Account Perk)">
+              <option value="light">Dim: Light</option>
+              <option value="medium">Dim: Medium</option>
+              <option value="heavy">Dim: Heavy</option>
+            </select>
+          </div>
           <select id="lang-select" aria-label="Language" title="Language">
             <option value="en">🌐 EN</option>
             <option value="es">🌐 ES</option>
             <option value="ja">🌐 日本語</option>
           </select>
           <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle Light/Dark Mode">☀️</button>
-          <button id="account-btn" class="icon-btn account-btn" type="button" aria-label="Account and cloud sync" title="Sign in to sync wishlist & progress">
+          <button id="account-btn" class="icon-btn account-btn" type="button" aria-label="Account and cloud sync" title="Sign in to sync wishlist & unlock theme perks">
             👤 <span id="account-btn-label">Sign In</span>
           </button>
         </div>
@@ -182,7 +184,7 @@
 
       <div id="auth-logged-out-view">
         <h2 id="auth-modal-heading" class="auth-heading">MyAnimeAlert Account</h2>
-        <p class="auth-subtext">Sign in or create an account to sync your wishlist and episode progress across devices.</p>
+        <p class="auth-subtext">Sign in or create an account to sync your wishlist, episode progress, and unlock anime themes & wallpapers.</p>
 
         <div class="auth-tabs" role="tablist">
           <button class="auth-tab-btn active" type="button" data-auth-mode="signin">Sign In</button>
@@ -208,6 +210,10 @@
 
           <button id="auth-submit-btn" class="wish-btn auth-submit-btn" type="submit">Sign In</button>
         </form>
+
+        <div class="perk-locked-note">
+          ✨ <strong>Member Perk:</strong> Custom anime themes, backgrounds, and dim controls unlock automatically once you sign in.
+        </div>
       </div>
 
       <div id="auth-recovery-view" class="hidden">
@@ -231,11 +237,12 @@
 
       <div id="auth-logged-in-view" class="hidden">
         <h2 class="auth-heading">Account & Cloud Sync</h2>
-        <p class="auth-subtext">Your watchlist, episode progress, and preferences are linked to your account.</p>
+        <p class="auth-subtext">Your watchlist, episode progress, and member theme perks are linked to your account.</p>
 
         <div class="auth-account-card">
           <div><strong>Username:</strong> <span id="account-username-display"></span></div>
           <div><strong>Email:</strong> <span id="account-email-display"></span></div>
+          <div><strong>Member Perks:</strong> <span class="perk-badge">Themes & Wallpapers Unlocked</span></div>
         </div>
 
         <div class="auth-logged-in-actions">
