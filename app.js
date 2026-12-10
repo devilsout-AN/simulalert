@@ -39,73 +39,43 @@ const ALLOWED_GRID_MODES = ["auto", "2", "3", "4", "5", "compact"];
 const ANIME_THEME_PRESETS = {
   frieren: {
     label: "Frieren: Beyond Journey's End",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/frieren.jpg"]
   },
   "black-clover": {
     label: "Black Clover",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/black-clover.jpg"]
   },
   fmab: {
     label: "Fullmetal Alchemist: Brotherhood",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1465101162946-4377e57745c3?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/fmab.jpg"]
   },
   "chainsaw-man": {
     label: "Chainsaw Man",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/chainsaw-man.jpg"]
   },
   aot: {
     label: "Attack on Titan",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/aot.jpg"]
   },
   "dungeon-meshi": {
     label: "Delicious in Dungeon",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/dungeon-meshi.jpg"]
   },
   "demon-slayer": {
     label: "Demon Slayer",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/demon-slayer.jpg"]
   },
   jjk: {
     label: "Jujutsu Kaisen",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/jjk.jpg"]
   },
   dandadan: {
     label: "DAN DA DAN",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/dandadan.jpg"]
   },
   evangelion: {
     label: "Neon Genesis Evangelion",
-    wallpapers: [
-      "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&q=80",
-      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1920&q=80"
-    ]
+    wallpapers: ["./wallpapers/evangelion.jpg"]
   }
 };
 
@@ -367,6 +337,7 @@ function isSafeImageUrl(url) {
   if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
   if (trimmed.startsWith("data:image/")) return true;
+  if (trimmed.startsWith("./") || trimmed.startsWith("/")) return true;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" || parsed.protocol === "http:";
