@@ -1765,4 +1765,13 @@ body.is-standalone-app .top-10-sidebar {
   .browse-layout {
     gap: 1.15rem;
   }
+
+  /* Phone browser only: keep anime list first and move Top 10 of All Time to the bottom */
+  body:not(.is-standalone-app) .browse-layout > .main-content {
+    order: 1;
+  }
+
+  body:not(.is-standalone-app) .browse-layout > .top-sidebar {
+    order: 99;
+  }
 }
