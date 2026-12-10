@@ -20,6 +20,12 @@ window.MyAnimeAlertSync = (() => {
     );
   }
 
+  function syncThemePerkAccess(signedIn) {
+    if (typeof window.setSignedInThemePerks === "function") {
+      window.setSignedInThemePerks(Boolean(signedIn));
+    }
+  }
+
   function setStatusText(text, type = "") {
     const el = document.getElementById("auth-status-msg");
     if (!el) return;
@@ -41,7 +47,7 @@ window.MyAnimeAlertSync = (() => {
     } else {
       label.textContent = "Sign In";
       btn.classList.remove("signed-in");
-      btn.title = "Sign in to sync wishlist & progress";
+      btn.title = "Sign in to sync wishlist & unlock theme perks";
     }
   }
 
@@ -134,9 +140,7 @@ window.MyAnimeAlertSync = (() => {
       } catch (_) {}
       currentUser = null;
       currentUsername = "";
-      if (typeof window.setSignedInThemePerks === "function") {
-        window.setSignedInThemePerks(false);
-      }
+      syncThemePerkAccess(false);
       updateNavbarAccountUI();
     }
 
@@ -320,13 +324,11 @@ window.MyAnimeAlertSync = (() => {
         history.replaceState(null, "", window.location.pathname + window.location.search);
       }
 
-      if (typeof window.setSignedInThemePerks === "function") {
-        window.setSignedInThemePerks(true);
-      }
+      syncThemePerkAccess(true);
       await pullAndMergeCloudData();
       updateNavbarAccountUI();
       renderAccountView();
-      setStatusText("Password updated! Your account is ready.", "status-ok");
+      setStatusText("Password updated! Your account and theme perks are ready.", "status-ok");
       setTimeout(closeAuthModal, 900);
     } catch (err) {
       setStatusText(err.message || "Could not update password.", "status-err");
@@ -374,11 +376,9 @@ window.MyAnimeAlertSync = (() => {
 
         if (data.session) {
           currentUser = data.user;
-          if (typeof window.setSignedInThemePerks === "function") {
-            window.setSignedInThemePerks(true);
-          }
+          syncThemePerkAccess(true);
           await pullAndMergeCloudData();
-          setStatusText("Account created and synced!", "status-ok");
+          setStatusText("Account created & theme perks unlocked!", "status-ok");
           setTimeout(closeAuthModal, 700);
         } else {
           setStatusText("Check your email to confirm your account, then sign in!", "status-ok");
@@ -387,11 +387,9 @@ window.MyAnimeAlertSync = (() => {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         currentUser = data.user;
-        if (typeof window.setSignedInThemePerks === "function") {
-          window.setSignedInThemePerks(true);
-        }
+        syncThemePerkAccess(true);
         await pullAndMergeCloudData();
-        setStatusText("Signed in & synced!", "status-ok");
+        setStatusText("Signed in, synced & theme perks unlocked!", "status-ok");
         setTimeout(closeAuthModal, 600);
       }
     } catch (err) {
@@ -411,15 +409,15 @@ window.MyAnimeAlertSync = (() => {
     currentUser = null;
     currentUsername = "";
     isPasswordRecoveryActive = false;
-    if (typeof window.setSignedInThemePerks === "function") {
-      window.setSignedInThemePerks(false);
-    }
+    syncThemePerkAccess(false);
     updateNavbarAccountUI();
     renderAccountView();
     setStatusText("Signed out. Local data remains saved on this device.");
   }
 
   async function init() {
+    syncThemePerkAccess(false);
+
     document.getElementById("account-btn")?.addEventListener("click", () => openAuthModal("signin"));
     document.getElementById("auth-modal-close")?.addEventListener("click", closeAuthModal);
     document.getElementById("auth-modal-backdrop")?.addEventListener("click", closeAuthModal);
@@ -452,9 +450,7 @@ window.MyAnimeAlertSync = (() => {
       if (hashHasRecovery) {
         isPasswordRecoveryActive = true;
       }
-      if (typeof window.setSignedInThemePerks === "function") {
-        window.setSignedInThemePerks(true);
-      }
+      syncThemePerkAccess(!isPasswordRecoveryActive);
       updateNavbarAccountUI();
       renderAccountView();
       if (isPasswordRecoveryActive) {
@@ -464,9 +460,7 @@ window.MyAnimeAlertSync = (() => {
         await pullAndMergeCloudData();
       }
     } else {
-      if (typeof window.setSignedInThemePerks === "function") {
-        window.setSignedInThemePerks(false);
-      }
+      syncThemePerkAccess(false);
       updateNavbarAccountUI();
     }
 
@@ -475,13 +469,12 @@ window.MyAnimeAlertSync = (() => {
       if (!currentUser) {
         currentUsername = "";
         isPasswordRecoveryActive = false;
-        if (typeof window.setSignedInThemePerks === "function") {
-          window.setSignedInThemePerks(false);
-        }
+        syncThemePerkAccess(false);
       }
 
       if (event === "PASSWORD_RECOVERY" && currentUser) {
         isPasswordRecoveryActive = true;
+        syncThemePerkAccess(false);
         updateNavbarAccountUI();
         renderAccountView();
         document.getElementById("auth-modal")?.classList.remove("hidden");
@@ -492,9 +485,7 @@ window.MyAnimeAlertSync = (() => {
       updateNavbarAccountUI();
       renderAccountView();
       if (event === "SIGNED_IN" && currentUser && !isPasswordRecoveryActive) {
-        if (typeof window.setSignedInThemePerks === "function") {
-          window.setSignedInThemePerks(true);
-        }
+        syncThemePerkAccess(true);
         await pullAndMergeCloudData();
       }
     });
