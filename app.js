@@ -277,6 +277,7 @@ let newsSourceFilter = "ALL";
 let newsVisibleCount = NEWS_PER_PAGE;
 let isLoadingAnime = false;
 let isLoadingNews = false;
+let isRefreshingWishlist = false;
 let isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
 let isStandaloneApp = false;
 let isSignedInForPerks = false;
@@ -605,7 +606,7 @@ function escapeHtml(str) {
     .replace(/&/g, "&")
     .replace(/</g, "<")
     .replace(/>/g, ">")
-    .replace(/"/g, "")
+    .replace(/"/g, """)
     .replace(/'/g, "'");
 }
 
@@ -740,12 +741,13 @@ function normalizeAnimeItem(media) {
     )
   );
 
-  const poster =
+  const rawPoster =
     (typeof media.coverImage === "string" && media.coverImage) ||
     media.coverImage?.extraLarge ||
     media.coverImage?.large ||
     media.coverImage?.medium ||
-    FALLBACK_POSTER;
+    "";
+  const poster = isSafeImageUrl(rawPoster) ? rawPoster : FALLBACK_POSTER;
 
   const title =
     (currentLang === "ja" && media.title?.native) ||
@@ -795,7 +797,7 @@ function renderGenreOptions() {
   });
 }
 
-// AniList GraphQL Query
+// AniList GraphQL Queries
 const SEASONAL_QUERY = `
 query ($page: Int, $perPage: Int, $status: MediaStatus, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
@@ -866,6 +868,48 @@ query {
         year
         month
         day
+      }
+      trailer {
+        id
+        site
+      }
+      externalLinks {
+        site
+      }
+    }
+  }
+}
+`;
+
+const WISHLIST_REFRESH_QUERY = `
+query ($ids: [Int]) {
+  Page(page: 1, perPage: 50) {
+    media(id_in: $ids, type: ANIME, isAdult: false) {
+      id
+      status
+      episodes
+      meanScore
+      popularity
+      genres
+      description(asHtml: false)
+      title {
+        romaji
+        english
+        native
+      }
+      coverImage {
+        extraLarge
+        large
+        medium
+      }
+      startDate {
+        year
+        month
+        day
+      }
+      nextAiringEpisode {
+        episode
+        airingAt
       }
       trailer {
         id
@@ -1052,6 +1096,42 @@ async function loadTop10() {
       top10Anime = window.FALLBACK_TOP10.map(normalizeAnimeItem);
       renderTop10();
     }
+  }
+}
+
+async function refreshSavedWishlistItems() {
+  if (!isOnline || isRefreshingWishlist) return;
+  const numericIds = Object.keys(savedItems)
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id) && id > 0);
+
+  if (!numericIds.length) return;
+
+  isRefreshingWishlist = true;
+  try {
+    let changed = false;
+    for (let i = 0; i < numericIds.length; i += 50) {
+      const batch = numericIds.slice(i, i + 50);
+      const data = await fetchAniList(WISHLIST_REFRESH_QUERY, { ids: batch });
+      (data?.Page?.media || []).forEach((media) => {
+        const fresh = normalizeAnimeItem(media);
+        const key = String(fresh.id);
+        if (savedItems[key]) {
+          savedItems[key] = { ...savedItems[key], ...fresh };
+          changed = true;
+        }
+      });
+    }
+    if (changed) {
+      saveSavedItems();
+      if (currentTab === "wishlist") {
+        renderCurrentView();
+      }
+    }
+  } catch (err) {
+    console.warn("Wishlist metadata refresh skipped:", err.message);
+  } finally {
+    isRefreshingWishlist = false;
   }
 }
 
@@ -1586,6 +1666,7 @@ function importWishlistFile(file) {
         saveProgressData();
       }
       renderCurrentView();
+      refreshSavedWishlistItems();
     } catch (err) {
       console.warn("Import error:", err.message);
     }
@@ -1634,6 +1715,7 @@ window.applySyncedStateFromCloud = function ({ savedItems: remoteSaved, progress
   }
   applyAnimeThemeAndWallpaper();
   applyTranslations();
+  refreshSavedWishlistItems();
 };
 
 function switchTab(tab) {
@@ -1663,6 +1745,9 @@ function switchTab(tab) {
       loadAnimePage(currentStatus, 1, false);
     } else {
       renderCurrentView();
+      if (tab === "wishlist") {
+        refreshSavedWishlistItems();
+      }
     }
   }
 }
@@ -1784,6 +1869,7 @@ function bindEvents() {
     updateOfflineBanner();
     loadAnimePage(currentStatus, 1, false);
     loadTop10();
+    refreshSavedWishlistItems();
     if (currentTab === "news") fetchNews(true);
   });
 
@@ -1793,7 +1879,18 @@ function bindEvents() {
   });
 }
 
+function registerServiceWorker() {
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Service worker registration failed:", err?.message || err);
+      });
+    });
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  registerServiceWorker();
   detectStandaloneApp();
   const langSel = document.getElementById("lang-select");
   if (langSel) langSel.value = currentLang;
@@ -1816,7 +1913,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (window.MyAnimeAlertSync?.init) {
       await window.MyAnimeAlertSync.init();
     }
-    await Promise.allSettled([loadAnimePage(currentStatus, 1, false), loadTop10()]);
+    await Promise.allSettled([
+      loadAnimePage(currentStatus, 1, false),
+      loadTop10(),
+      refreshSavedWishlistItems()
+    ]);
   } catch (err) {
     console.warn("Startup error:", err);
   } finally {
