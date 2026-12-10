@@ -111,7 +111,7 @@ const ANIME_THEME_PRESETS = {
 
 const NEWS_FEEDS = [
   { source: "ANN", url: "https://www.animenewsnetwork.com/news/rss.xml" },
-  { source: "Crunchyroll", url: "https://feeds.feedburner.com/crunchyroll/animenews" },
+  { source: "Crunchyroll", url: "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss" },
   { source: "MyAnimeList", url: "https://myanimelist.net/rss/news.xml" },
   { source: "Otaku News", url: "https://www.otakunews.com/rss/news.xml" }
 ];
